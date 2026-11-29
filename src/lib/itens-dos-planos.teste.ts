@@ -50,9 +50,10 @@ describe("o que cada plano promete", () => {
     expect(ITENS_DO_NORMAL.flatMap((i) => i.recursos)).toEqual(expect.arrayContaining(["cobrar", "financas"]));
   });
 
-  it("o Pro vende a leitura de contrato e recibo; o VIP, a cobrança no piloto", () => {
+  it("o Pro vende a leitura de contrato e recibo e a cobrança no piloto com limite; o VIP, sem limite", () => {
     expect(textosDoPlano("pro").join(" ")).toMatch(/contrato, do recibo/);
-    expect(textosDoPlano("vip").join(" ")).toMatch(/Cobrança no piloto/);
+    expect(textosDoPlano("pro").join(" ")).toMatch(/Cobrança no piloto.*até 30 clientes por mês/);
+    expect(textosDoPlano("vip").join(" ")).toMatch(/Cobrança no piloto sem limite/);
   });
 
   it("não chama de automática uma cobrança que ainda é enviada pela dona", () => {

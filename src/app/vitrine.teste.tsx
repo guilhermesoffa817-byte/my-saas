@@ -281,22 +281,22 @@ describe("contato", () => {
 
 describe("página de vendas", () => {
   function linhaDoProblema(problema: string) {
-    const lista = /O que muda no seu dia[\s\S]*?<\/ul>/.exec(html("inicial"))![0];
+    const lista = /Isso acontece com você\?[\s\S]*?<\/ul>/.exec(html("inicial"))![0];
     return [...lista.matchAll(/<li[\s\S]*?<\/li>/g)].map(([li]) => li).find((li) => li.includes(problema));
   }
 
   it("o que é do Pro ou do VIP leva a etiqueta do plano", () => {
-    expect(linhaDoProblema("Conta que vence e você só lembra depois")).toContain(">Pro<");
-    expect(linhaDoProblema("Esquece de cobrar quem está devendo")).toContain(">VIP<");
+    expect(linhaDoProblema("A conta de luz venceu")).toContain(">Pro<");
+    expect(linhaDoProblema("Você sabe que alguém está devendo")).toContain(">Pro<");
     ambiente(IA);
-    expect(linhaDoProblema("Papelada acumulada")).toContain(">Pro<");
+    expect(linhaDoProblema("Uma gaveta de recibo")).toContain(">Pro<");
   });
 
   it("o que o Normal resolve não leva etiqueta nem promete custos", () => {
-    const linha = linhaDoProblema("Não sabe quanto sobrou no mês")!;
+    const linha = linhaDoProblema("Fim do mês e você não sabe")!;
     expect(linha).not.toMatch(/>(Pro|VIP)</);
     expect(linha).not.toMatch(/custos/i);
-    expect(linhaDoProblema("Cliente que esquece de pagar")).not.toMatch(/>(Pro|VIP)</);
+    expect(linhaDoProblema("Te passo o Pix depois")).not.toMatch(/>(Pro|VIP)</);
   });
 
   it("cada plano tem o seu botão de assinar, que leva ao cadastro já com o plano", () => {

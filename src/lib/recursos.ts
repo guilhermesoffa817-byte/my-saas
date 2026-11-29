@@ -19,6 +19,7 @@ import {
 export type Recurso =
   | "cobrar"
   | "lembretes"
+  | "pilotoSemLimite"
   | "vencimentos"
   | "documentos"
   | "financas"
@@ -48,15 +49,33 @@ const PLANO_MINIMO: Record<Recurso, FamiliaDoPlano> = {
   pacotes: "pro",
   /**
    * Lembretes de cobrança: o Bossa diz todo dia quem cobrar, com a mensagem e o
-   * Pix prontos. É a cobrança no piloto do VIP. Ainda não manda sozinho: quem
-   * aperta enviar no WhatsApp é a dona.
+   * Pix prontos. É a cobrança no piloto: no Pro, até CLIENTES_NO_PILOTO_DO_PRO
+   * clientes por mês; no VIP, sem limite (ver lib/piloto-do-mes.ts). Ainda não
+   * manda sozinho: quem aperta enviar no WhatsApp é a dona.
    */
-  lembretes: "vip",
+  lembretes: "pro",
+  /** A cobrança no piloto sem o limite mensal de clientes do Pro. */
+  pilotoSemLimite: "vip",
   /** Equipe é de quem já tem gente trabalhando junto, inclusive "quem atende" na agenda e no link. */
   equipe: "vip",
   /** O assistente lê o financeiro e tem custo por pergunta. */
   assistente: "vip",
 };
+
+/**
+ * Quantos clientes diferentes o Pro pode lembrar pela cobrança no piloto num
+ * mês. O VIP não tem limite. Decidido pelo dono em 29/11/2026.
+ */
+export const CLIENTES_NO_PILOTO_DO_PRO = 30;
+
+/**
+ * O limite da cobrança no piloto: `null` é sem limite (VIP), 0 é sem acesso.
+ */
+export function limiteDoPiloto(usuario: ComAssinatura, agora = new Date()): number | null {
+  if (!podeUsar(usuario, "lembretes", agora)) return 0;
+  if (podeUsar(usuario, "pilotoSemLimite", agora)) return null;
+  return CLIENTES_NO_PILOTO_DO_PRO;
+}
 
 /** Quantas leituras de documento o Pro e o VIP dão por mês. */
 export const LEITURAS_POR_MES = 30;

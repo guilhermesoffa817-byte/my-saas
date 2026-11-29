@@ -4,6 +4,7 @@ import { exigirLeitura } from "@/lib/guardas";
 import { usuarioAtual } from "@/lib/sessao";
 import { chamadaDeHoje } from "@/lib/agenda-do-dia";
 import { podeUsar } from "@/lib/recursos";
+import { pilotoDoMes } from "@/lib/piloto-do-mes";
 import { agoraDoPedido } from "@/lib/agora";
 import { Cartao, Indicador, Secao, TituloDaTela } from "@/componentes/ui/cartao";
 import { Vazio } from "@/componentes/ui/estados";
@@ -127,6 +128,7 @@ export default async function PaginaPainel() {
               valorCentavos: true,
               vencimento: true,
               situacao: true,
+              clienteId: true,
               cliente: { select: { nome: true, semLembretes: true } },
               lembretes: { select: { momento: true } },
             },
@@ -166,10 +168,12 @@ export default async function PaginaPainel() {
     sete_dias: usuario.lembreteSeteDias,
   };
 
-  const paraLembrar = temLembretes
+  const piloto = temLembretes ? await pilotoDoMes(prisma, usuario) : null;
+  const paraLembrar = piloto
     ? cobrancasAbertas.filter(
         (cobranca) =>
           !cobranca.cliente.semLembretes &&
+          piloto.podeLembrar(cobranca.clienteId) &&
           lembreteDeHoje({
             vencimento: cobranca.vencimento,
             hoje,

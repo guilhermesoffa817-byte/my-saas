@@ -1,4 +1,5 @@
 import {
+  CLIENTES_NO_PILOTO_DO_PRO,
   LEITURAS_POR_MES,
   PERGUNTAS_POR_MES,
   recursoLigado,
@@ -70,18 +71,22 @@ export const ITENS_DO_PRO: ItemDoPlano[] = [
     texto: "Relatório do mês para o contador, em planilha e PDF, com fechamento e link de acesso",
     recursos: ["relatorio"],
   },
+  {
+    texto: `Cobrança no piloto: todo dia o Bossa mostra quem cobrar (antes, no dia e depois do vencimento), com a mensagem e o Pix prontos, para até ${CLIENTES_NO_PILOTO_DO_PRO} clientes por mês`,
+    recursos: ["lembretes"],
+  },
 ];
 
 /** O que o VIP acrescenta. A tela mostra "Tudo do Pro" antes. */
 export const ITENS_DO_VIP: ItemDoPlano[] = [
   {
     texto:
-      "Cobrança no piloto: todo dia o Bossa mostra quem cobrar (antes, no dia e depois do vencimento), com a mensagem e o Pix prontos para mandar",
-    recursos: ["lembretes"],
+      "Cobrança no piloto sem limite de clientes por mês",
+    recursos: ["pilotoSemLimite"],
   },
   {
     texto:
-      "Equipe: quem trabalha com você, quem atende cada horário, ausências e pagamentos, que já entram como despesa",
+      "Equipe: quem atende cada horário, quanto cada pessoa fatura e, para quem é CLT, o custo real, as faltas, as férias e o 13º",
     recursos: ["equipe"],
   },
   {

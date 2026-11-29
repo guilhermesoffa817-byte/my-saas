@@ -416,6 +416,15 @@ export function montarEstudioDeExemplo(agora: Date, recursos: RecursosDoExemplo)
       inicio: deDataPura(diaMais(hoje, 25))!,
       fim: deDataPura(diaMais(hoje, 39))!,
     },
+    {
+      // Uma falta no passado, para o Resumo da Equipe mostrar a conta das faltas.
+      id: "exemplo-falta-simone",
+      usuarioId: U,
+      colaboradorId: ID_SIMONE,
+      tipo: "falta",
+      inicio: deDataPura(diaMais(hoje, -12))!,
+      fim: deDataPura(diaMais(hoje, -12))!,
+    },
   ];
 
   /* ------------------------------------------------------------ agenda */

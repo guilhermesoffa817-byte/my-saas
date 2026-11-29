@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { exigirLeituraDoRecurso } from "@/lib/guardas";
 import { podeUsar } from "@/lib/recursos";
+import { pilotoDoMes } from "@/lib/piloto-do-mes";
 import { Cartao, Indicador, Secao, TituloDaTela } from "@/componentes/ui/cartao";
 import { Vazio } from "@/componentes/ui/estados";
 import { Aviso, Etiqueta, ROTULO_DA_COBRANCA, TOM_DA_COBRANCA } from "@/componentes/ui/etiqueta";
@@ -39,6 +40,7 @@ export default async function PaginaCobrancas({
       vencimento: true,
       situacao: true,
       pagaEm: true,
+      clienteId: true,
       tipo: true,
       descricao: true,
       cliente: { select: { nome: true, semLembretes: true } },
@@ -48,6 +50,7 @@ export default async function PaginaCobrancas({
 
   const hoje = hojeNoEstudio();
   const temLembretes = podeUsar(usuario, "lembretes");
+  const piloto = await pilotoDoMes(prisma, usuario);
 
   const preferencias: PreferenciaDeLembrete = {
     antes: usuario.lembreteAntes,
@@ -71,6 +74,7 @@ export default async function PaginaCobrancas({
       ? comSituacao.filter(
           (cobranca) =>
             !cobranca.cliente.semLembretes &&
+            piloto.podeLembrar(cobranca.clienteId) &&
             lembreteDeHoje({
               vencimento: cobranca.vencimento,
               hoje,
@@ -133,11 +137,22 @@ export default async function PaginaCobrancas({
 
       {!temLembretes ? (
         <Aviso tom="calma">
-          Os lembretes de cobrança (quem cobrar a cada dia) fazem parte do plano VIP.
+          A cobrança no piloto (quem cobrar a cada dia) vem a partir do plano Pro.
           Cobrar pelo WhatsApp você já faz no seu plano.{" "}
-          <Link href="/painel/assinatura?plano=vip" className="font-semibold underline">
-            Conhecer o VIP
+          <Link href="/painel/assinatura?plano=pro" className="font-semibold underline">
+            Conhecer o Pro
           </Link>
+        </Aviso>
+      ) : piloto.limite !== null && !mostrarPagas ? (
+        <Aviso tom={piloto.esgotado ? "atencao" : "calma"}>
+          {piloto.esgotado
+            ? `Você já lembrou ${piloto.limite} clientes este mês, o limite do Pro. As clientes que já entraram continuam na lista; as novas voltam no mês que vem. O VIP não tem limite.`
+            : `Cobrança no piloto: ${piloto.usados} de ${piloto.limite} clientes lembradas este mês.`}{" "}
+          {piloto.esgotado ? (
+            <Link href="/painel/assinatura?plano=vip" className="font-semibold underline">
+              Conhecer o VIP
+            </Link>
+          ) : null}
         </Aviso>
       ) : null}
 
