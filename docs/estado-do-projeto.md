@@ -6,18 +6,18 @@ Atualizado em 11/11/2026. Quem retomar o trabalho deve começar por aqui.
 O Bossa é um SaaS brasileiro de agenda, cobrança e finanças para estúdios (salão, unhas, estética, barbearia, sobrancelha...).
 - Stack: Next.js 16 (App Router), Prisma 6 e Postgres no Supabase.
 - Login próprio por cookie (`sessao_estudio`, jose). Cada conta é um estúdio, separado por `usuarioId`.
-- Tailwind v4 com tokens em `src/app/globals.css` (azul `#1d4ed8` no token `terracota`).
+- Tailwind v4 com tokens em `src/app/globals.css` (verde `#1f5c45` no token `terracota`, sobre creme `#f7f3ec`; fontes Fraunces nos títulos e Instrument Sans no texto).
 
 **Planos** (`src/lib/assinatura.ts`; desde 04/11/2026 são três, e os preços podem ser trocados pelas variáveis `PLANO_*_CENTAVOS` na Netlify; as variáveis antigas `ASSINATURA_*` não valem mais):
 
 | Plano | Códigos | Preço | O que libera (`src/lib/recursos.ts`) |
 |---|---|---|---|
 | Normal | `mensal` / `anual` | R$ 79/mês ou R$ 790/ano | agenda, link, clientes, serviços, cobrança pelo WhatsApp, finanças |
-| Pro | `pro_mensal` / `pro_anual` | R$ 129/mês ou R$ 1.290/ano | + leitura de contrato e recibo (IA), contas a pagar, custos, relatório/contador |
-| VIP | `vip_mensal` / `vip_anual` | R$ 189/mês ou R$ 1.890/ano | + lembretes de cobrança, equipe, assistente |
+| Pro | `pro_mensal` / `pro_anual` | R$ 129/mês ou R$ 1.290/ano | + leitura de contrato e recibo (IA), contas a pagar, custos, relatório/contador, cobrança no piloto até 30 clientes/mês |
+| VIP | `vip_mensal` / `vip_anual` | R$ 189/mês ou R$ 1.890/ano | + cobrança no piloto sem limite, equipe, assistente |
 
 - Os códigos antigos foram mantidos: quem tinha o Simples está no Normal e quem tinha o Completo está no VIP. Ninguém perdeu função.
-- "Cobrança automática" de verdade (mandar sozinho e dar baixa sozinho) **não existe**: o VIP vende "cobrança no piloto" (a lista diária de quem cobrar, com mensagem pronta). Fazer a automática exige Asaas ou Mercado Pago.
+- "Cobrança automática" de verdade (mandar sozinho e dar baixa sozinho) **não existe**: desde 29/11/2026 o Pro tem a "cobrança no piloto" com limite de 30 clientes diferentes por mês (`CLIENTES_NO_PILOTO_DO_PRO`, `src/lib/piloto-do-mes.ts`) e o VIP sem limite (recurso `pilotoSemLimite`). É (a lista diária de quem cobrar, com mensagem pronta). Fazer a automática exige Asaas ou Mercado Pago.
 - A leitura de contrato e recibo some da vitrine enquanto a IA estiver desligada.
 - Cada plano tem "Assinar o X" na página de vendas: `/criar-conta?plano=pro` → depois do cadastro, `/painel/assinatura?assinar=pro` com o Pix do plano marcado. Função bloqueada leva a `/painel/assinatura?plano=pro|vip`.
 
@@ -72,6 +72,11 @@ O Bossa é um SaaS brasileiro de agenda, cobrança e finanças para estúdios (s
 - PR #13 juntou os três planos (PR #11) com a medição dos anúncios (PR #12: Google Analytics `G-R5PHHWZ27B`, Clarity, Meta Pixel ainda sem id). Cadastro com plano vai para `/painel/assinatura?assinar=X&bem-vindo=conta`.
 - O site agora publica sozinho pela Netlify a cada merge na main (o build roda `prisma migrate deploy`, então falha se o banco estiver pausado).
 - O banco pausou em 21/10, 30/10, 04/11, 06/11 e 09/11 mesmo com o keep-alive diário: consulta direta ao banco não conta como uso para o Supabase. Saída segura: plano Pro do Supabase (US$ 25/mês), decisão do dono.
+
+## Lembrete no WhatsApp e Pix automático (29/11/2026)
+- Lembrete do horário (véspera e 2h antes, link `/confirmar/[codigo]`), Pix que se confirma sozinho pelo Mercado Pago da dona (Pro até 30 clientes/mês, VIP sem limite) e Pix da assinatura que libera o plano sozinho.
+- Tudo desligado até as chaves entrarem na Netlify. Passo a passo e custos: `docs/lembrete-e-pix-automatico.md`.
+- "Lembrar no WhatsApp" manual na agenda funciona já, em todos os planos.
 
 ## Próximos passos, em ordem
 1. Banco sem pausar: decidir o plano Pro do Supabase.

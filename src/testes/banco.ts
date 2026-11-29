@@ -46,10 +46,13 @@ export async function limpar() {
   await db.usoDeIa.deleteMany();
   await db.pagamentoDeColaborador.deleteMany();
   await db.ausenciaDoColaborador.deleteMany();
+  await db.itemDaComanda.deleteMany();
   await db.lembreteDeCobranca.deleteMany();
   await db.lembreteDeAgendamento.deleteMany();
   await db.cobranca.deleteMany();
   await db.agendamento.deleteMany();
+  await db.pacoteDoCliente.deleteMany();
+  await db.pacoteDeServico.deleteMany();
   await db.lancamento.deleteMany();
   await db.colaborador.deleteMany();
   await db.servico.deleteMany();

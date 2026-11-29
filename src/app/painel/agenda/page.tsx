@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { exigirLeitura } from "@/lib/guardas";
+import { liberarSinaisVencidos } from "@/lib/sinal";
+import { faltasPorCliente, mensagemDeAvaliacao, mensagemDeFalta } from "@/lib/fidelizacao";
+import { pacotesComSaldo } from "@/lib/pacote-operacoes";
+import { linkDoWhatsApp, telefoneParaWhatsApp } from "@/lib/telefone";
+import { ENDERECO_DO_SITE } from "@/lib/site";
 import { podeUsar } from "@/lib/recursos";
 import { equipeQueAtende } from "@/lib/equipe-operacoes";
 import { Aviso, Etiqueta, Vazio } from "@/componentes/avisos";
@@ -20,6 +25,7 @@ import {
 import { AvisoDeMesFechado } from "@/componentes/aviso-mes-fechado";
 import { HORARIO_JA_OCUPADO } from "@/lib/agenda-operacoes";
 import { precoDoAtendimento } from "@/lib/preco-do-atendimento";
+import { ComandaDoHorario, TirarDoPacote, UsarPacote } from "./comanda";
 import { FormularioAgendamento, RemarcarHorario, type OpcaoServico } from "./formulario";
 import { DockDaSemana, type DiaDaSemana } from "./semana";
 import { excluirAgendamento, mudarStatus } from "./acoes";
@@ -32,7 +38,7 @@ export default async function PaginaAgenda({
 }: {
   searchParams: Promise<{ dia?: string; aviso?: string }>;
 }) {
-  const { usuario } = await exigirLeitura();
+  const { usuario, demonstracao } = await exigirLeitura();
   const { dia, aviso } = await searchParams;
 
   const agora = new Date();
@@ -45,7 +51,11 @@ export default async function PaginaAgenda({
   // "Quem atende" só aparece no VIP e quando há alguém na equipe nesse dia.
   const comEquipe = podeUsar(usuario, "equipe");
 
-  const [clientes, servicos, daSemana, equipe] = await Promise.all([
+  // Sinal que não chegou no prazo libera o horário antes de ler a agenda.
+  if (!demonstracao) await liberarSinaisVencidos(prisma, usuario.id, agora);
+  const comPacotes = podeUsar(usuario, "pacotes");
+
+  const [clientes, servicos, daSemana, equipe, agendaOnline] = await Promise.all([
     prisma.cliente.findMany({
       where: { usuarioId: usuario.id },
       orderBy: { nome: "asc" },
@@ -67,7 +77,9 @@ export default async function PaginaAgenda({
         status: true,
         observacoes: true,
         servicoId: true,
+        clienteId: true,
         precoCentavos: true,
+        pacoteDoClienteId: true,
         colaboradorId: true,
         confirmadoEm: true,
         remarcarPedidoEm: true,
@@ -75,13 +87,32 @@ export default async function PaginaAgenda({
         cliente: { select: { nome: true, telefone: true } },
         servico: { select: { nome: true, precoCentavos: true, duracaoMin: true } },
         /* Para saber se o horário já foi cobrado e se a cobrança está de pé. */
-        cobrancas: { select: { id: true, situacao: true, valorCentavos: true } },
+        cobrancas: { select: { id: true, situacao: true, valorCentavos: true, tipo: true } },
+        itensDaComanda: {
+          select: { id: true, descricao: true, quantidade: true, valorUnitarioCentavos: true },
+          orderBy: { criadoEm: "asc" },
+        },
+        pacoteDoCliente: { select: { nome: true } },
         colaborador: { select: { id: true, nome: true } },
       },
       orderBy: { inicio: "asc" },
     }),
     comEquipe ? equipeQueAtende(prisma, usuario.id, chaveDoDia) : Promise.resolve([]),
+    prisma.agendaOnline.findUnique({
+      where: { usuarioId: usuario.id },
+      select: { ativa: true, link: true },
+    }),
   ]);
+
+  const clientesDoDia = [...new Set(daSemana.map((item) => item.clienteId))];
+  const [faltas, pacotes] = await Promise.all([
+    faltasPorCliente(prisma, usuario.id, clientesDoDia),
+    comPacotes
+      ? pacotesComSaldo(prisma, usuario.id, { clienteIds: clientesDoDia }, agora)
+      : Promise.resolve([]),
+  ]);
+  const linkDaAgenda =
+    agendaOnline?.ativa ? `${ENDERECO_DO_SITE}/agendar/${agendaOnline.link}` : null;
 
   const agendamentosDoDia = daSemana.filter(
     (item) => item.inicio >= diaEscolhido && item.inicio < diaSeguinte,
@@ -94,7 +125,10 @@ export default async function PaginaAgenda({
       data,
       chave,
       atendimentos: daSemana.filter(
-        (item) => paraDataLocal(item.inicio) === chave && item.status !== "cancelado",
+        (item) =>
+          paraDataLocal(item.inicio) === chave &&
+          item.status !== "cancelado" &&
+          item.status !== "faltou",
       ).length,
     };
   });
@@ -104,14 +138,18 @@ export default async function PaginaAgenda({
     new Date(diaEscolhido.getTime() + 9 * 60 * 60 * 1000),
   );
   // Cancelado fica na lista (riscado), mas não conta como atendimento nem como previsto.
-  const deVerdade = agendamentosDoDia.filter((item) => item.status !== "cancelado");
-  const cancelados = agendamentosDoDia.length - deVerdade.length;
+  const deVerdade = agendamentosDoDia.filter(
+    (item) => item.status !== "cancelado" && item.status !== "faltou",
+  );
+  const cancelados = agendamentosDoDia.filter((item) => item.status === "cancelado").length;
+  const faltaram = agendamentosDoDia.filter((item) => item.status === "faltou").length;
   const previsto = deVerdade.reduce((soma, item) => soma + precoDoAtendimento(item), 0);
   const resumoDoDia = [
     deVerdade.length === 0
       ? "Nenhum atendimento nesse dia"
       : `${deVerdade.length} ${deVerdade.length === 1 ? "atendimento" : "atendimentos"} · ${emReais(previsto)} previstos`,
     cancelados === 0 ? null : cancelados === 1 ? "1 cancelado" : `${cancelados} cancelados`,
+    faltaram === 0 ? null : faltaram === 1 ? "1 falta" : `${faltaram} faltas`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -216,14 +254,51 @@ export default async function PaginaAgenda({
               const fim = new Date(
                 item.inicio.getTime() + item.servico.duracaoMin * 60 * 1000,
               );
-              const cobrancaAberta = item.cobrancas.find((c) => c.situacao === "aberta");
-              const cobrancaPaga = item.cobrancas.find((c) => c.situacao === "paga");
+              // Sinal tem o seu próprio aviso; "Cobrar" é só do atendimento.
+              const doAtendimento = item.cobrancas.filter((c) => c.tipo !== "sinal");
+              const cobrancaAberta = doAtendimento.find((c) => c.situacao === "aberta");
+              const cobrancaPaga = doAtendimento.find((c) => c.situacao === "paga");
+              const sinalAberto = item.cobrancas.find((c) => c.tipo === "sinal" && c.situacao === "aberta");
+              const sinalPago = item.cobrancas.find((c) => c.tipo === "sinal" && c.situacao === "paga");
+              const vezesQueFaltou = faltas.get(item.clienteId) ?? 0;
+              const pacoteDisponivel =
+                comPacotes && !item.pacoteDoClienteId
+                  ? pacotes.find(
+                      (p) =>
+                        p.clienteId === item.clienteId &&
+                        p.servicoId === item.servicoId &&
+                        p.restantes > 0 &&
+                        !p.vencido,
+                    )
+                  : undefined;
+              const zap = telefoneParaWhatsApp(item.cliente.telefone);
+              const linkDaFalta =
+                item.status === "faltou" && zap.certo
+                  ? linkDoWhatsApp(
+                      zap.paraWhatsApp,
+                      mensagemDeFalta(item.cliente.nome, {
+                        nomeNegocio: usuario.nomeNegocio,
+                        linkDaAgenda,
+                      }),
+                    )
+                  : null;
+              const linkDaAvaliacao =
+                item.status === "concluido" && usuario.linkAvaliacaoGoogle && zap.certo
+                  ? linkDoWhatsApp(
+                      zap.paraWhatsApp,
+                      mensagemDeAvaliacao(item.cliente.nome, {
+                        nomeNegocio: usuario.nomeNegocio,
+                        linkAvaliacao: usuario.linkAvaliacaoGoogle,
+                      }),
+                    )
+                  : null;
+              const comComanda = item.status === "agendado" || item.status === "concluido";
 
               return (
                 <li
                   key={item.id}
                   className={`cartao flex flex-wrap items-start justify-between gap-4 ${
-                    item.status === "cancelado" ? "opacity-60" : ""
+                    item.status === "cancelado" || item.status === "faltou" ? "opacity-60" : ""
                   }`}
                 >
                   <div className="flex gap-5">
@@ -236,6 +311,11 @@ export default async function PaginaAgenda({
                     <div>
                       <p className="font-display text-lg font-semibold text-carvao">
                         {item.cliente.nome}
+                        {vezesQueFaltou > 0 ? (
+                          <span className="ml-2 align-middle font-sans text-xs font-semibold text-rose-700">
+                            faltou {vezesQueFaltou}x
+                          </span>
+                        ) : null}
                       </p>
                       <p className="text-sm text-carvao-suave">
                         {item.servico.nome} · {emReais(precoDoAtendimento(item))} ·{" "}
@@ -261,14 +341,18 @@ export default async function PaginaAgenda({
                           ? "boa"
                           : item.status === "cancelado"
                             ? "erro"
-                            : "calma"
+                            : item.status === "faltou"
+                              ? "atencao"
+                              : "calma"
                       }
                     >
                       {item.status === "concluido"
                         ? "Concluído"
                         : item.status === "cancelado"
                           ? "Cancelado"
-                          : "Agendado"}
+                          : item.status === "faltou"
+                            ? "Faltou"
+                            : "Agendado"}
                     </Etiqueta>
 
                     {item.status === "agendado" && item.remarcarPedidoEm ? (
@@ -277,6 +361,18 @@ export default async function PaginaAgenda({
                       <Etiqueta tom="boa">Cliente confirmou</Etiqueta>
                     ) : item.status === "agendado" && item.lembretes.some((l) => l.situacao === "enviado") ? (
                       <span className="text-xs text-carvao-suave">Lembrete enviado no WhatsApp</span>
+                    ) : null}
+                    {sinalAberto ? (
+                      <Link href={`/painel/cobrancas/${sinalAberto.id}`}>
+                        <Etiqueta tom="espera">
+                          Aguardando sinal {emReais(sinalAberto.valorCentavos)}
+                        </Etiqueta>
+                      </Link>
+                    ) : sinalPago ? (
+                      <Etiqueta tom="boa">Sinal pago {emReais(sinalPago.valorCentavos)}</Etiqueta>
+                    ) : null}
+                    {item.pacoteDoCliente ? (
+                      <Etiqueta tom="calma">Pacote {item.pacoteDoCliente.nome}</Etiqueta>
                     ) : null}
 
                     <div className="flex flex-wrap items-start justify-end gap-2">
@@ -308,7 +404,15 @@ export default async function PaginaAgenda({
                         horário. Com uma cobrança em aberto, o botão leva até
                         ela em vez de criar outra.
                       */}
-                      {item.status !== "cancelado" && !cobrancaPaga ? (
+                      {item.status === "agendado" ? (
+                        <form action={mudarStatus}>
+                          <input type="hidden" name="id" value={item.id} />
+                          <input type="hidden" name="status" value="faltou" />
+                          <BotaoEnviar variante="suave">Faltou</BotaoEnviar>
+                        </form>
+                      ) : null}
+
+                      {item.status !== "cancelado" && item.status !== "faltou" && !cobrancaPaga ? (
                         <Link
                           href={
                             cobrancaAberta
@@ -404,6 +508,50 @@ export default async function PaginaAgenda({
                                 : equipe
                           }
                           servicoTravado={item.cobrancas.some((c) => c.situacao !== "cancelada")}
+                        />
+                      ) : null}
+
+                      {linkDaFalta ? (
+                        <a
+                          href={linkDaFalta}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="botao-suave"
+                        >
+                          Mandar mensagem
+                        </a>
+                      ) : null}
+
+                      {linkDaAvaliacao ? (
+                        <a
+                          href={linkDaAvaliacao}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="botao-suave"
+                        >
+                          Pedir avaliação
+                        </a>
+                      ) : null}
+
+                      {pacoteDisponivel ? (
+                        <UsarPacote
+                          agendamentoId={item.id}
+                          pacoteId={pacoteDisponivel.id}
+                          restantes={pacoteDisponivel.restantes}
+                        />
+                      ) : null}
+
+                      {item.pacoteDoClienteId ? <TirarDoPacote agendamentoId={item.id} /> : null}
+
+                      {comComanda ? (
+                        <ComandaDoHorario
+                          agendamentoId={item.id}
+                          itens={item.itensDaComanda.map((linha) => ({
+                            id: linha.id,
+                            descricao: linha.descricao,
+                            quantidade: linha.quantidade,
+                            valor: emReais(linha.valorUnitarioCentavos),
+                          }))}
                         />
                       ) : null}
 

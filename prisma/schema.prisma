@@ -10,53 +10,55 @@ datasource db {
 }
 
 model Usuario {
-  id                 String    @id @default(cuid())
-  nome               String
-  email              String    @unique
-  senhaHash          String
-  nomeNegocio        String
-  telefone           String?
+  id                  String    @id @default(cuid())
+  nome                String
+  email               String    @unique
+  senhaHash           String
+  nomeNegocio         String
+  telefone            String?
   /// CPF de quem trabalha sozinha, ou CNPJ de quem já abriu empresa.
-  documento          String?
+  documento           String?
   /// Percentual usado para estimar o imposto do mês. É estimativa, não guia fiscal.
   /// Aceita até duas casas (4,5 = 4,5%). Não é dinheiro: o imposto em reais
   /// sai em centavos inteiros (impostoEstimado, em lib/relatorio/montar.ts).
-  impostoPercentual  Float     @default(6)
+  impostoPercentual   Float     @default(6)
   /// Código do link de indicação desta pessoa. Só quem indica tem um.
-  codigoIndicacao    String?   @unique
+  codigoIndicacao     String?   @unique
   /// Código de quem trouxe esta conta, guardado no momento do cadastro.
-  indicadoPor        String?
-  cep                String?
-  endereco           String?
+  indicadoPor         String?
+  cep                 String?
+  endereco            String?
   /// Chave Pix do estúdio, usada para cobrar os clientes dele.
-  pixChave           String?
+  pixChave            String?
   /// Cidade de quem recebe. O código Pix exige, junto com o nome.
-  pixCidade          String?
+  pixCidade           String?
   /// Quando lembrar: véspera, no dia, três dias depois, sete dias depois.
-  lembreteAntes      Boolean   @default(true)
-  lembreteNoDia      Boolean   @default(true)
-  lembreteTresDias   Boolean   @default(true)
-  lembreteSeteDias   Boolean   @default(true)
-  papel              String    @default("dona")
+  lembreteAntes       Boolean   @default(true)
+  lembreteNoDia       Boolean   @default(true)
+  lembreteTresDias    Boolean   @default(true)
+  lembreteSeteDias    Boolean   @default(true)
+  papel               String    @default("dona")
   /// Ramo do negócio em poucas palavras ("salão de beleza", "barbearia").
   /// Opcional: só serve para o assistente pesquisar tendências do ramo.
-  ramo               String?
+  ramo                String?
   /// Quando a dona leu e aceitou o aviso do assistente de IA. Vazio = ainda não.
-  iaAceitaEm         DateTime?
+  iaAceitaEm          DateTime?
   /// Sobe a cada troca de senha e a cada Sair. A sessão carrega esse número,
   /// então todo cookie emitido antes perde o acesso, em qualquer aparelho.
-  sessaoVersao       Int       @default(0)
+  sessaoVersao        Int       @default(0)
+  /// Link "Avalie no Google" do estúdio, mandado ao cliente depois do atendimento.
+  linkAvaliacaoGoogle String?
   /// Lembrete automático do horário pelo WhatsApp (véspera e 2 horas antes).
-  /// A dona pode desligar em Ajustes da agenda.
-  lembreteDeHorario  Boolean   @default(true)
+  /// A dona pode desligar em Cobranças > Ajustes.
+  lembreteDeHorario   Boolean   @default(true)
   /// Conta do Mercado Pago ligada para o Pix automático. O token fica
   /// cifrado (lib/cofre.ts) e nunca sai do servidor.
-  mpTokenCifrado     String?
-  mpRenovacaoCifrada String?
-  mpTokenExpiraEm    DateTime?
-  mpContaNome        String?
-  mpConectadoEm      DateTime?
-  criadoEm           DateTime  @default(now())
+  mpTokenCifrado      String?
+  mpRenovacaoCifrada  String?
+  mpTokenExpiraEm     DateTime?
+  mpContaNome         String?
+  mpConectadoEm       DateTime?
+  criadoEm            DateTime  @default(now())
 
   assinatura              Assinatura?
   clientes                Cliente[]
@@ -82,6 +84,9 @@ model Usuario {
   fechamentos             FechamentoDoMes[]
   registrosDeFechamento   RegistroDeFechamento[]
   acessosDoContador       AcessoDoContador[]
+  pacotesDeServico        PacoteDeServico[]
+  pacotesDosClientes      PacoteDoCliente[]
+  itensDeComanda          ItemDaComanda[]
 
   @@index([indicadoPor])
 }
@@ -137,9 +142,10 @@ model Cliente {
   semLembretes Boolean   @default(false)
   criadoEm     DateTime  @default(now())
 
-  usuario      Usuario       @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario      Usuario           @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   agendamentos Agendamento[]
   cobrancas    Cobranca[]
+  pacotes      PacoteDoCliente[]
 
   @@index([usuarioId])
 }
@@ -156,55 +162,66 @@ model Servico {
   agendavelOnline Boolean  @default(true)
   criadoEm        DateTime @default(now())
 
-  usuario      Usuario       @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  agendamentos Agendamento[]
+  usuario            Usuario           @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  agendamentos       Agendamento[]
+  pacotes            PacoteDeServico[]
+  pacotesDosClientes PacoteDoCliente[]
 
   @@index([usuarioId])
 }
 
 model Agendamento {
-  id                String    @id @default(cuid())
-  usuarioId         String
-  clienteId         String
-  servicoId         String
-  inicio            DateTime
-  status            String    @default("agendado")
-  observacoes       String?
+  id                      String    @id @default(cuid())
+  usuarioId               String
+  clienteId               String
+  servicoId               String
+  inicio                  DateTime
+  status                  String    @default("agendado")
+  observacoes             String?
   /// Quem da equipe atende. Vazio é a própria dona, ou conta sem equipe.
   /// Remover o colaborador só solta o horário: o atendimento continua na agenda.
-  colaboradorId     String?
+  colaboradorId           String?
   /// "link" quando o próprio cliente marcou pela página pública. Vazio é o
   /// que a dona marcou no painel, como sempre foi.
-  origem            String?
+  origem                  String?
   /// Quando a dona viu, no Início, o horário que chegou pelo link. Enquanto
   /// estiver vazio, o horário aparece em destaque como novidade.
-  vistoEm           DateTime?
+  vistoEm                 DateTime?
   /// O preço deste atendimento, guardado quando ele é marcado. Mudar o preço
   /// do serviço depois não mexe no que já foi marcado nem no que já entrou.
   /// Cobrança do horário recebida com outro valor passa a valer o recebido.
   /// Vazio só em gravação que esqueceu de mandar: um gatilho do banco preenche
   /// com o preço do serviço (migração 20261019100000_preco_do_atendimento).
   /// Para ler, use precoDoAtendimento() de lib/preco-do-atendimento.ts.
-  precoCentavos     Int?
+  precoCentavos           Int?
+  /// A sessão de pacote que este horário usa. Com pacote, o preço do serviço é
+  /// zero aqui: o dinheiro entrou quando o pacote foi pago.
+  pacoteDoClienteId       String?
+  /// A entrada "sinal retido" criada quando o cliente faltou com o sinal pago.
+  /// Sai junto se a falta for desfeita.
+  sinalRetidoLancamentoId String?
   /// Código do link público /confirmar/[codigo], que vai no lembrete. Criado
   /// na primeira vez que o lembrete é montado.
-  codigoConfirmacao String?   @unique
+  codigoConfirmacao       String?   @unique
   /// Quando a cliente tocou em "Confirmo" no link do lembrete.
-  confirmadoEm      DateTime?
+  confirmadoEm            DateTime?
   /// Quando a cliente pediu para remarcar pelo link do lembrete.
-  remarcarPedidoEm  DateTime?
-  criadoEm          DateTime  @default(now())
+  remarcarPedidoEm        DateTime?
+  criadoEm                DateTime  @default(now())
 
-  usuario     Usuario                 @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  cliente     Cliente                 @relation(fields: [clienteId], references: [id], onDelete: Cascade)
-  servico     Servico                 @relation(fields: [servicoId], references: [id], onDelete: Restrict)
-  colaborador Colaborador?            @relation(fields: [colaboradorId], references: [id], onDelete: SetNull)
-  cobrancas   Cobranca[]
-  lembretes   LembreteDeAgendamento[]
+  usuario         Usuario                 @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  cliente         Cliente                 @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  servico         Servico                 @relation(fields: [servicoId], references: [id], onDelete: Restrict)
+  colaborador     Colaborador?            @relation(fields: [colaboradorId], references: [id], onDelete: SetNull)
+  pacoteDoCliente PacoteDoCliente?        @relation(fields: [pacoteDoClienteId], references: [id], onDelete: SetNull)
+  cobrancas       Cobranca[]
+  itensDaComanda  ItemDaComanda[]
+  lembretes       LembreteDeAgendamento[]
 
   @@index([usuarioId, inicio])
   @@index([clienteId])
   @@index([colaboradorId, inicio])
+  @@index([pacoteDoClienteId])
 }
 
 /// Dinheiro que entrou ou saiu fora dos atendimentos: aluguel, material, um extra.
@@ -252,6 +269,13 @@ model Cobranca {
   /// O lançamento criado ao receber, nas cobranças que não vêm da agenda.
   /// Guardado para que marcar como paga duas vezes não lance duas vezes.
   lancamentoId     String?
+  /// atendimento (o padrão, inclusive a solta), sinal (adiantamento pedido ao
+  /// marcar pelo link) ou pacote (venda de um pacote de sessões).
+  /// O sinal faz parte do preço do atendimento: pago, não vira lançamento nem
+  /// troca o preço; só vira entrada se o cliente faltar (sinal retido).
+  tipo             String    @default("atendimento")
+  /// Do que é a cobrança, quando não é de um horário: "Pacote 10x Escova".
+  descricao        String?
   /// Pix automático (Mercado Pago da dona): o pagamento criado lá, o código
   /// copia e cola e até quando ele vale. Pago lá, a cobrança se dá baixa sozinha.
   mpPagamentoId    String?
@@ -262,10 +286,11 @@ model Cobranca {
   criadoEm         DateTime  @default(now())
   atualizadoEm     DateTime  @updatedAt
 
-  usuario     Usuario              @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  cliente     Cliente              @relation(fields: [clienteId], references: [id], onDelete: Cascade)
-  agendamento Agendamento?         @relation(fields: [agendamentoId], references: [id], onDelete: SetNull)
-  lembretes   LembreteDeCobranca[]
+  usuario         Usuario              @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  cliente         Cliente              @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  agendamento     Agendamento?         @relation(fields: [agendamentoId], references: [id], onDelete: SetNull)
+  lembretes       LembreteDeCobranca[]
+  pacoteDoCliente PacoteDoCliente?
 
   @@index([usuarioId, situacao, vencimento])
   @@index([clienteId])
@@ -656,6 +681,14 @@ model AgendaOnline {
   escolherQuemAtende Boolean  @default(false)
   /// Quando o cliente escolhe quem atende, a dona também aparece na lista?
   donaAtende         Boolean  @default(true)
+  /// Sinal no Pix para marcar pelo link (plano Pro): percentual do preço do
+  /// serviço, de 0 a 100. Zero é sem sinal.
+  sinalPercentual    Int      @default(0)
+  /// "todos" ou "faltosos": só pede sinal de quem já faltou alguma vez.
+  sinalParaQuem      String   @default("todos")
+  /// Horas que o cliente tem para mandar o sinal. Passou disso sem pagar, o
+  /// horário é cancelado e volta a ficar livre. Zero: nunca cancela sozinho.
+  sinalPrazoHoras    Int      @default(3)
   criadoEm           DateTime @default(now())
   atualizadoEm       DateTime @updatedAt
 
@@ -788,4 +821,73 @@ model TentativaDeEntrada {
   @@index([emailHash, criadoEm])
   @@index([ipHash, criadoEm])
   @@index([criadoEm])
+}
+
+/// Um pacote que o estúdio vende: "10 escovas por R$ 350".
+model PacoteDeServico {
+  id            String   @id @default(cuid())
+  usuarioId     String
+  nome          String
+  servicoId     String
+  sessoes       Int
+  precoCentavos Int
+  /// Quantos dias o pacote vale depois de vendido. Vazio: não vence.
+  validadeDias  Int?
+  ativo         Boolean  @default(true)
+  criadoEm      DateTime @default(now())
+
+  usuario Usuario           @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  servico Servico           @relation(fields: [servicoId], references: [id], onDelete: Cascade)
+  vendas  PacoteDoCliente[]
+
+  @@index([usuarioId])
+}
+
+/// Um pacote vendido a um cliente. Guarda nome, sessões e preço do dia da
+/// venda: mudar o pacote depois não mexe no que já foi vendido. As sessões
+/// usadas são os horários ligados a ele que não foram cancelados.
+model PacoteDoCliente {
+  id                String    @id @default(cuid())
+  usuarioId         String
+  clienteId         String
+  pacoteDeServicoId String?
+  servicoId         String
+  nome              String
+  sessoes           Int
+  precoCentavos     Int
+  /// Dia de calendário, sem hora.
+  compradoEm        DateTime  @db.Date
+  validoAte         DateTime? @db.Date
+  /// A cobrança da venda. Paga, vira entrada nas Finanças como qualquer
+  /// cobrança solta.
+  cobrancaId        String?   @unique
+  criadoEm          DateTime  @default(now())
+
+  usuario         Usuario          @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  cliente         Cliente          @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  pacoteDeServico PacoteDeServico? @relation(fields: [pacoteDeServicoId], references: [id], onDelete: SetNull)
+  servico         Servico          @relation(fields: [servicoId], references: [id], onDelete: Restrict)
+  cobranca        Cobranca?        @relation(fields: [cobrancaId], references: [id], onDelete: SetNull)
+  agendamentos    Agendamento[]
+
+  @@index([usuarioId, clienteId])
+}
+
+/// O que entrou na comanda além do serviço: um produto vendido, um serviço
+/// extra. O valor soma no preço do atendimento (precoCentavos), na mesma
+/// transação, para Finanças, relatório e comissão enxergarem sem mudança.
+model ItemDaComanda {
+  id                    String   @id @default(cuid())
+  usuarioId             String
+  agendamentoId         String
+  descricao             String
+  quantidade            Int      @default(1)
+  valorUnitarioCentavos Int
+  criadoEm              DateTime @default(now())
+
+  usuario     Usuario     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  agendamento Agendamento @relation(fields: [agendamentoId], references: [id], onDelete: Cascade)
+
+  @@index([agendamentoId])
+  @@index([usuarioId])
 }

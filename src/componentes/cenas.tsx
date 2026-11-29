@@ -13,9 +13,9 @@ import { emReais } from "@/lib/formato";
  */
 
 const HORARIOS = [
-  { hora: "09:00", cliente: "Marina Alves", servico: "Escova e hidratação", peloLink: false },
-  { hora: "10:30", cliente: "Camila Rocha", servico: "Design de sobrancelha", peloLink: true },
-  { hora: "14:00", cliente: "Patrícia Lima", servico: "Manicure e pedicure", peloLink: false },
+  { hora: "09:00", cliente: "Dona Cida", servico: "Escova e hidratação", peloLink: false },
+  { hora: "10:30", cliente: "Jéssica", servico: "Design de sobrancelha", peloLink: true },
+  { hora: "14:00", cliente: "Rafaela Souza", servico: "Manicure e pedicure", peloLink: false },
 ];
 
 const COBRANCA_CENTAVOS = 12000;

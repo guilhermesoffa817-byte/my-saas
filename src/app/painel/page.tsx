@@ -4,6 +4,7 @@ import { exigirLeitura } from "@/lib/guardas";
 import { usuarioAtual } from "@/lib/sessao";
 import { chamadaDeHoje } from "@/lib/agenda-do-dia";
 import { podeUsar } from "@/lib/recursos";
+import { pilotoDoMes } from "@/lib/piloto-do-mes";
 import { agoraDoPedido } from "@/lib/agora";
 import { Cartao, Indicador, Secao, TituloDaTela } from "@/componentes/ui/cartao";
 import { Vazio } from "@/componentes/ui/estados";
@@ -39,6 +40,7 @@ import {
 } from "@/lib/cobranca";
 import { avisoDoVencimento } from "@/lib/vencimento";
 import { novosPeloLink } from "@/lib/agendamento-online/operacoes";
+import { aniversariantes, clientesSumidos, resumoDasFaltas } from "@/lib/fidelizacao";
 import { precoDoAtendimento } from "@/lib/preco-do-atendimento";
 import { BotaoEnviar } from "@/componentes/ui/botao";
 import { marcarNovosVistos } from "./agendamento-online/acoes";
@@ -95,6 +97,9 @@ export default async function PaginaPainel() {
     vencimentosProximos,
     documentosProntos,
     novosDoLink,
+    aniversarios,
+    sumidos,
+    faltasDoMes,
   ] =
     await Promise.all([
       prisma.agendamento.findMany({
@@ -123,6 +128,7 @@ export default async function PaginaPainel() {
               valorCentavos: true,
               vencimento: true,
               situacao: true,
+              clienteId: true,
               cliente: { select: { nome: true, semLembretes: true } },
               lembretes: { select: { momento: true } },
             },
@@ -145,6 +151,9 @@ export default async function PaginaPainel() {
         : Promise.resolve(0),
       // Horários que o cliente marcou sozinho pelo link e a dona ainda não viu.
       novosPeloLink(prisma, usuario.id, agora),
+      aniversariantes(prisma, usuario.id, agora, 7),
+      clientesSumidos(prisma, usuario.id, agora),
+      resumoDasFaltas(prisma, usuario.id, comecoDoMes, fimDoMes),
     ]);
 
   const faturamento = concluidosNoMes.reduce(
@@ -159,10 +168,12 @@ export default async function PaginaPainel() {
     sete_dias: usuario.lembreteSeteDias,
   };
 
-  const paraLembrar = temLembretes
+  const piloto = temLembretes ? await pilotoDoMes(prisma, usuario) : null;
+  const paraLembrar = piloto
     ? cobrancasAbertas.filter(
         (cobranca) =>
           !cobranca.cliente.semLembretes &&
+          piloto.podeLembrar(cobranca.clienteId) &&
           lembreteDeHoje({
             vencimento: cobranca.vencimento,
             hoje,
@@ -180,6 +191,16 @@ export default async function PaginaPainel() {
   const atrasadosDeVerdade = vencimentosProximos.filter(
     (item) => diferencaEmDias(hoje, item.data) < 0,
   ).length;
+
+  const aniversariosDaSemana = aniversarios.length;
+  const temFidelidade = aniversariosDaSemana > 0 || sumidos.length > 0 || faltasDoMes.faltas > 0;
+  const resumoFidelidade = [
+    aniversariosDaSemana > 0
+      ? `${aniversariosDaSemana} ${aniversariosDaSemana === 1 ? "aniversário" : "aniversários"} nos próximos 7 dias`
+      : null,
+    sumidos.length > 0 ? `${sumidos.length} ${sumidos.length === 1 ? "cliente sumido" : "clientes sumidos"}` : null,
+    faltasDoMes.faltas > 0 ? `${faltasDoMes.faltas} ${faltasDoMes.faltas === 1 ? "falta" : "faltas"} no mês` : null,
+  ].filter(Boolean);
 
   const deHoje = chamadaDeHoje(hojeLista, agora);
   const nada =
@@ -345,6 +366,20 @@ export default async function PaginaPainel() {
           </ul>
         )}
       </Secao>
+
+      {temFidelidade ? (
+        <Link href="/painel/fidelidade" className="block">
+          <Cartao className="transition hover:border-terracota/50">
+            <div className="flex items-start gap-3">
+              <Icone nome="coracao" className="mt-0.5 h-5 w-5 shrink-0 text-terracota" />
+              <div className="min-w-0">
+                <p className="font-semibold text-carvao">Fidelidade</p>
+                <p className="mt-0.5 text-sm text-carvao-suave">{resumoFidelidade.join(" · ")}.</p>
+              </div>
+            </div>
+          </Cartao>
+        </Link>
+      ) : null}
 
       {temAssistente ? (
         <Link href="/painel/assistente" className="block">

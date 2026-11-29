@@ -46,6 +46,7 @@ const NO_CONTRATO: Record<Recurso, string> = {
   pixAutomatico: "Pix que se confirma sozinho, recebido na conta Mercado Pago do próprio estúdio",
   pixSemLimite: "Pix que se confirma sozinho sem limite mensal de clientes",
   lembreteDeHorario: "lembrete do horário enviado pelo WhatsApp",
+  pilotoSemLimite: "lembretes de cobrança sem limite mensal de clientes",
   vencimentos: "contas a pagar",
   documentos: "leitura de documentos por IA",
   financas: "finanças (entradas, saídas, resumo do mês e imposto estimado)",
@@ -53,6 +54,8 @@ const NO_CONTRATO: Record<Recurso, string> = {
   equipe: "equipe",
   custos: "custos",
   assistente: "assistente",
+  sinal: "sinal no Pix para marcar pelo link",
+  pacotes: "pacotes de sessões",
 };
 
 /** "a, b e c". */

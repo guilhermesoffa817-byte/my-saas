@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { exigirLeitura } from "@/lib/guardas";
-import { podeUsar } from "@/lib/recursos";
+import { etiquetaDoPlano, linkDoPlanoQueLibera, podeUsar } from "@/lib/recursos";
+import { PERCENTUAIS_DE_SINAL, PRAZOS_DO_SINAL, ROTULO_DO_PRAZO } from "@/lib/sinal";
 import { qrCodeSvg } from "@/lib/qrcode";
 import { ENDERECO_DO_SITE } from "@/lib/site";
 import { emReais } from "@/lib/formato";
@@ -172,6 +173,17 @@ export default async function PaginaAgendamentoOnline() {
               detalhe: `${servico.duracaoMin} min · ${emReais(servico.precoCentavos)}`,
               marcado: servico.agendavelOnline,
             }))}
+            sinal={{
+              liberado: podeUsar(usuario, "sinal"),
+              etiqueta: etiquetaDoPlano("sinal"),
+              linkDoPlano: linkDoPlanoQueLibera("sinal"),
+              temPix: Boolean(usuario.pixChave),
+              percentual: config?.sinalPercentual ?? 0,
+              paraQuem: config?.sinalParaQuem ?? "todos",
+              prazoHoras: config?.sinalPrazoHoras ?? 3,
+              percentuais: PERCENTUAIS_DE_SINAL,
+              prazos: PRAZOS_DO_SINAL.map((valor) => ({ valor, rotulo: ROTULO_DO_PRAZO[valor] })),
+            }}
             equipe={
               comEquipe
                 ? {

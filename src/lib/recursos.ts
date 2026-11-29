@@ -22,13 +22,16 @@ export type Recurso =
   | "pixAutomatico"
   | "pixSemLimite"
   | "lembreteDeHorario"
+  | "pilotoSemLimite"
   | "vencimentos"
   | "documentos"
   | "financas"
   | "relatorio"
   | "equipe"
   | "custos"
-  | "assistente";
+  | "assistente"
+  | "sinal"
+  | "pacotes";
 
 const PLANO_MINIMO: Record<Recurso, FamiliaDoPlano> = {
   /** Cobrar pelo WhatsApp com o Pix pronto é de todos: é o que traz dinheiro para o estúdio. */
@@ -43,12 +46,19 @@ const PLANO_MINIMO: Record<Recurso, FamiliaDoPlano> = {
   custos: "pro",
   /** Relatório do mês, fechamento e link do contador. */
   relatorio: "pro",
+  /** Sinal no Pix para marcar pelo link: o remédio contra falta, e motivo para subir do Normal. */
+  sinal: "pro",
+  /** Pacotes de sessões (10 escovas, 5 drenagens): dinheiro adiantado e cliente presa. */
+  pacotes: "pro",
   /**
    * Lembretes de cobrança: o Bossa diz todo dia quem cobrar, com a mensagem e o
-   * Pix prontos. É a cobrança no piloto do VIP. Ainda não manda sozinho: quem
-   * aperta enviar no WhatsApp é a dona.
+   * Pix prontos. É a cobrança no piloto: no Pro, até CLIENTES_NO_PILOTO_DO_PRO
+   * clientes por mês; no VIP, sem limite (ver lib/piloto-do-mes.ts). Ainda não
+   * manda sozinho: quem aperta enviar no WhatsApp é a dona.
    */
-  lembretes: "vip",
+  lembretes: "pro",
+  /** A cobrança no piloto sem o limite mensal de clientes do Pro. */
+  pilotoSemLimite: "vip",
   /**
    * Pix que se confirma sozinho (Mercado Pago da dona): a cobrança vira paga
    * quando a cliente paga, sem a dona conferir o extrato. No Pro, até
@@ -77,6 +87,21 @@ export function limiteDoPixAutomatico(usuario: ComAssinatura, agora = new Date()
   if (!podeUsar(usuario, "pixAutomatico", agora)) return 0;
   if (podeUsar(usuario, "pixSemLimite", agora)) return null;
   return CLIENTES_NO_PIX_AUTOMATICO_DO_PRO;
+}
+
+/**
+ * Quantos clientes diferentes o Pro pode lembrar pela cobrança no piloto num
+ * mês. O VIP não tem limite. Decidido pelo dono em 29/11/2026.
+ */
+export const CLIENTES_NO_PILOTO_DO_PRO = 30;
+
+/**
+ * O limite da cobrança no piloto: `null` é sem limite (VIP), 0 é sem acesso.
+ */
+export function limiteDoPiloto(usuario: ComAssinatura, agora = new Date()): number | null {
+  if (!podeUsar(usuario, "lembretes", agora)) return 0;
+  if (podeUsar(usuario, "pilotoSemLimite", agora)) return null;
+  return CLIENTES_NO_PILOTO_DO_PRO;
 }
 
 /** Quantas leituras de documento o Pro e o VIP dão por mês. */

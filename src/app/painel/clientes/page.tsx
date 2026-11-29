@@ -8,6 +8,9 @@ import { cpfBonito, dataCurta, paraDataLocal, telefoneBonito } from "@/lib/forma
 import { FormularioCliente } from "./formulario";
 import { excluirCliente } from "./acoes";
 import { AvisoDeMesFechado } from "@/componentes/aviso-mes-fechado";
+import { faltasPorCliente } from "@/lib/fidelizacao";
+import { pacotesComSaldo } from "@/lib/pacote-operacoes";
+import { podeUsar } from "@/lib/recursos";
 
 export const metadata = { title: "Clientes" };
 export const dynamic = "force-dynamic";
@@ -39,6 +42,17 @@ export default async function PaginaClientes({
     // Visita é atendimento que aconteceu: marcado ou cancelado não conta.
     include: { _count: { select: { agendamentos: { where: { status: "concluido" } } } } },
   });
+
+  const ids = clientes.map((cliente) => cliente.id);
+  const [faltas, pacotes] = await Promise.all([
+    faltasPorCliente(prisma, usuario.id, ids),
+    podeUsar(usuario, "pacotes") ? pacotesComSaldo(prisma, usuario.id, { clienteIds: ids }) : Promise.resolve([]),
+  ]);
+  const pacotesAtivos = new Map<string, typeof pacotes>();
+  for (const pacote of pacotes) {
+    if (pacote.vencido || pacote.restantes === 0) continue;
+    pacotesAtivos.set(pacote.clienteId, [...(pacotesAtivos.get(pacote.clienteId) ?? []), pacote]);
+  }
 
   return (
     <div className="space-y-8">
@@ -106,11 +120,27 @@ export default async function PaginaClientes({
                       {cliente.email ? ` · ${cliente.email}` : ""}
                     </p>
                   </div>
-                  <span className="etiqueta border border-areia-escura bg-areia/50 text-carvao-suave">
-                    {cliente._count.agendamentos}{" "}
-                    {cliente._count.agendamentos === 1 ? "visita" : "visitas"}
-                  </span>
+                  <div className="flex shrink-0 flex-col items-end gap-1.5">
+                    <span className="etiqueta border border-areia-escura bg-areia/50 text-carvao-suave">
+                      {cliente._count.agendamentos}{" "}
+                      {cliente._count.agendamentos === 1 ? "visita" : "visitas"}
+                    </span>
+                    {faltas.get(cliente.id) ? (
+                      <span className="etiqueta border border-amber-300/60 bg-amber-50 text-amber-800 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300">
+                        Faltou {faltas.get(cliente.id)}x
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
+
+                {pacotesAtivos.get(cliente.id) ? (
+                  <p className="mt-2 text-sm text-carvao-suave">
+                    {pacotesAtivos
+                      .get(cliente.id)!
+                      .map((pacote) => `${pacote.nome}: restam ${pacote.restantes}`)
+                      .join(" · ")}
+                  </p>
+                ) : null}
 
                 {cliente.cpf || cliente.endereco || cliente.nascimento ? (
                   <dl className="mt-3 space-y-1 text-sm text-carvao-suave">

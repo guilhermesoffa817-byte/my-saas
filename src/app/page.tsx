@@ -22,8 +22,10 @@ import {
  * A página de vendas.
  *
  * Quem chega tem poucos segundos para entender o que é isto. Por isso ela é
- * curta: uma promessa concreta, os problemas do dia a dia que o Bossa resolve,
- * as funções em seis blocos, como começar, o preço e as dúvidas de sempre.
+ * curta: uma promessa concreta, as frases reais do dia a dia ("Isso acontece
+ * com você?") com o que o Bossa faz em cada uma, uma comparação honesta com o
+ * caderno e com os apps grandes, as funções, como começar, o preço e as
+ * dúvidas de sempre.
  *
  * Nenhuma frase aqui promete o que o produto não faz. As listas dos planos vêm
  * de itens-dos-planos.ts, a mesma fonte da tela de assinatura, e um teste
@@ -55,37 +57,37 @@ type Problema = { problema: string; solucao: string; recurso?: Recurso };
 
 const PROBLEMAS: Problema[] = [
   {
-    problema: "Dois clientes no mesmo horário",
+    problema: "“Oi, tem horário sábado?” E você só vê a mensagem três horas depois.",
+    solucao: "Ela marca sozinha pelo seu link, nos horários que você abriu.",
+  },
+  {
+    problema: "Anotou no caderno e no WhatsApp, e marcou duas no mesmo horário.",
     solucao: "A agenda avisa na hora e não deixa o horário bater.",
   },
   {
-    problema: "Cliente que esquece de pagar",
-    solucao: "A cobrança sai pronta no WhatsApp, com o código Pix. Você confere e envia.",
+    problema: "“Te passo o Pix depois.” E nunca passou.",
+    solucao: "A cobrança sai pronta no WhatsApp, com o código Pix. O dinheiro cai direto na sua chave.",
     recurso: "cobrar",
   },
   {
-    problema: "Esquece de cobrar quem está devendo",
+    problema: "Você sabe que alguém está devendo, mas não lembra quem.",
     solucao: "Todo dia o Bossa mostra quem cobrar, antes e depois do vencimento, com a mensagem pronta.",
     recurso: "lembretes",
   },
   {
-    problema: "Conta que vence e você só lembra depois",
+    problema: "A conta de luz venceu e você só lembrou depois.",
     solucao: "As contas a pagar aparecem no Início antes de vencer.",
     recurso: "vencimentos",
   },
   {
-    problema: "Papelada acumulada",
-    solucao: "Mande a foto do contrato, do recibo ou da conta: o Bossa lê valores e datas, e você confere.",
+    problema: "Uma gaveta de recibo e contrato que ninguém abre.",
+    solucao: "Mande a foto: o Bossa lê valores e datas, e você confere.",
     recurso: "documentos",
   },
   {
-    problema: "Não sabe quanto sobrou no mês",
-    solucao: "Entrou, saiu e sobrou numa tela, com o resumo do mês.",
+    problema: "Fim do mês e você não sabe se sobrou dinheiro.",
+    solucao: "Entrou, saiu e sobrou numa tela só.",
     recurso: "financas",
-  },
-  {
-    problema: "Cliente querendo marcar às 23h",
-    solucao: "Mande o seu link: ele escolhe o serviço e um horário livre sozinho.",
   },
 ];
 
@@ -134,7 +136,7 @@ const funcoes = () => ([
   },
   {
     icone: "conversa",
-    titulo: "Assistente que entende o seu negócio",
+    titulo: "Pergunte do seu jeito",
     precisa: "assistente" as const,
     texto: "Pergunte “em que dia a agenda fica mais vazia?” e receba a resposta com os seus números.",
     recurso: "assistente",
@@ -154,6 +156,15 @@ const PASSOS = [
     titulo: "Cadastre os serviços e mande o link",
     texto: "Preço e duração de cada serviço, e o seu link no WhatsApp e no Instagram.",
   },
+];
+
+/** A comparação geral, sem citar marcas. Cada linha: o assunto, o caderno, os apps grandes e o Bossa. */
+const COMPARACAO: [string, string, string, string][] = [
+  ["O dinheiro da cobrança", "Você cobra de cabeça", "Muitos cobram taxa por pagamento", "Cai direto na sua chave Pix, sem taxa nossa"],
+  ["Ver antes de pagar", "Não tem", "Teste com cadastro e cartão", "Abre o sistema inteiro sem cadastro"],
+  ["Fidelidade", "Não tem", "Muitos têm plano anual obrigatório", "Nenhuma. Sai quando quiser"],
+  ["Instalar", "Não tem", "Aplicativo para baixar", "Abre no navegador do celular"],
+  ["Feito para", "Não tem", "Qualquer tipo de empresa", "Quem atende com hora marcada, no Brasil"],
 ];
 
 type Pergunta = {
@@ -269,8 +280,8 @@ function perguntasParaOGoogle() {
 
 const RESUMO_DO_PLANO: Record<FamiliaDoPlano, string> = {
   normal: "Para organizar a agenda, cobrar e ver o dinheiro do mês.",
-  pro: "Para quem também cuida de contratos, recibos, contas e do contador.",
-  vip: "Para não esquecer de cobrar ninguém e trabalhar com equipe.",
+  pro: "Para quem também cuida de contratos, recibos, contas e quer a lista de quem cobrar todo dia.",
+  vip: "Para quem cobra muita gente e trabalha com equipe: a lista de quem cobrar não tem limite.",
 };
 
 /** Os preços e a economia do anual saem de lib/assinatura.ts; os itens, de itens-dos-planos.ts. */
@@ -340,14 +351,15 @@ export default function PaginaInicial() {
         <section className="mx-auto grid max-w-5xl items-center gap-12 px-4 pt-8 pb-20 sm:px-5 md:grid-cols-[1.15fr_1fr] md:pt-16 md:pb-28">
           <div className="animar-entrada">
             <p className="text-sm font-semibold text-terracota">
-              Agenda online para salão, barbearia, estética e unhas
+              Para quem atende com hora marcada: salão, barbearia, unhas, estética e tatuagem
             </p>
             <h1 className="mt-3 font-display text-[2.15rem] leading-[1.1] font-semibold text-balance text-carvao sm:text-5xl">
-              Sua agenda, suas cobranças e seu dinheiro, resolvidos no celular.
+              Pare de marcar horário no WhatsApp com a mão ocupada na cliente.
             </h1>
             <p className="mt-5 max-w-lg text-lg leading-relaxed text-carvao-suave">
-              Marque horários, cobre pelo WhatsApp com Pix e veja quanto sobrou no mês. Abre no
-              navegador, sem instalar nada.
+              A cliente marca sozinha pelo seu link, a agenda não deixa dois horários baterem e a
+              cobrança sai pronta com o Pix. Você para de responder “tem horário amanhã?” às 23h e
+              para de esquecer quem ficou devendo.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               {/* <a>, e não <Link>: a rota grava o cookie da visita e não pode ser pré-carregada. */}
@@ -369,13 +381,13 @@ export default function PaginaInicial() {
           </div>
         </section>
 
-        {/* 2. O que muda no dia */}
+        {/* 2. Isso acontece com você? */}
         <section
-          aria-labelledby="o-que-muda"
+          aria-labelledby="isso-acontece"
           className="border-y border-areia-escura/60 bg-superficie/70"
         >
           <div className="mx-auto max-w-5xl px-4 py-16 sm:px-5 md:py-24">
-            <TituloDaSecao id="o-que-muda">O que muda no seu dia</TituloDaSecao>
+            <TituloDaSecao id="isso-acontece">Isso acontece com você?</TituloDaSecao>
             <ul className="mt-10 divide-y divide-areia-escura/70 border-y border-areia-escura/70">
               {PROBLEMAS.filter((item) => !item.recurso || recursoLigado(item.recurso)).map((item) => (
                 <li
@@ -386,21 +398,59 @@ export default function PaginaInicial() {
                     {item.problema}
                     <EtiquetaDoPlano recurso={item.recurso} />
                   </p>
-                  <p className="flex gap-2.5 leading-relaxed text-carvao-suave">
-                    <span aria-hidden className="text-terracota">
-                      →
-                    </span>
-                    <span>{item.solucao}</span>
-                  </p>
+                  <p className="leading-relaxed text-carvao-suave">{item.solucao}</p>
                 </li>
               ))}
             </ul>
           </div>
         </section>
 
-        {/* 3. As funções */}
+        {/* 3. Por que o Bossa */}
+        <section aria-labelledby="por-que" className="mx-auto max-w-5xl px-4 py-16 sm:px-5 md:py-24">
+          <TituloDaSecao id="por-que">Por que o Bossa, e não outro</TituloDaSecao>
+          <p className="mt-3 max-w-xl text-carvao-suave">
+            A gente fez o Bossa pensando em quem atende sozinha ou com pouca gente, cobra no Pix e
+            conversa no WhatsApp.
+          </p>
+          <div className="mt-8 overflow-x-auto">
+            <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
+              <caption className="sr-only">Bossa comparado ao caderno com WhatsApp e aos apps grandes de agenda</caption>
+              <thead>
+                <tr className="border-b border-areia-escura">
+                  <td className="py-3 pr-4" />
+                  <th scope="col" className="px-4 py-3 font-semibold text-carvao-suave">
+                    Caderno e WhatsApp
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-semibold text-carvao-suave">
+                    Apps grandes de agenda
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-semibold text-terracota">
+                    Bossa
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-areia-escura/70">
+                {COMPARACAO.map(([assunto, caderno, apps, bossa]) => (
+                  <tr key={assunto} className="align-top">
+                    <th scope="row" className="py-4 pr-4 font-semibold text-carvao">
+                      {assunto}
+                    </th>
+                    <td className="px-4 py-4 text-carvao-suave">{caderno}</td>
+                    <td className="px-4 py-4 text-carvao-suave">{apps}</td>
+                    <td className="bg-superficie px-4 py-4 font-semibold text-carvao">{bossa}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-4 text-sm leading-relaxed text-carvao-suave">
+            Comparação geral, sem citar marcas. Cada app tem as suas regras: confira antes de assinar.
+          </p>
+        </section>
+
+        {/* 4. As funções */}
         <section aria-labelledby="funcoes" className="mx-auto max-w-5xl px-4 py-16 sm:px-5 md:py-24">
-          <TituloDaSecao id="funcoes">Tudo num lugar só</TituloDaSecao>
+          <TituloDaSecao id="funcoes">Uma coisa puxa a outra</TituloDaSecao>
           <p className="mt-3 max-w-xl text-carvao-suave">
             Tudo conversa entre si: o horário concluído entra nas finanças, o pagamento da
             equipe vira despesa, a conta paga sai do caixa.
@@ -423,7 +473,7 @@ export default function PaginaInicial() {
           </ul>
         </section>
 
-        {/* 4. Como começa */}
+        {/* 5. Como começa */}
         <section
           aria-labelledby="como-comeca"
           className="border-y border-areia-escura/60 bg-superficie/70"
@@ -446,7 +496,7 @@ export default function PaginaInicial() {
           </div>
         </section>
 
-        {/* 5. Planos */}
+        {/* 6. Planos */}
         <section
           id="planos"
           aria-labelledby="titulo-planos"
@@ -535,13 +585,13 @@ export default function PaginaInicial() {
           </p>
         </section>
 
-        {/* 6. Dúvidas */}
+        {/* 7. Dúvidas */}
         <section
           aria-labelledby="duvidas"
           className="border-t border-areia-escura/60 bg-superficie/70"
         >
           <div className="mx-auto max-w-3xl px-4 py-16 sm:px-5 md:py-24">
-            <TituloDaSecao id="duvidas">Perguntas frequentes</TituloDaSecao>
+            <TituloDaSecao id="duvidas">O que mais perguntam pra gente</TituloDaSecao>
             <div className="mt-8 divide-y divide-areia-escura/70 border-y border-areia-escura/70">
               {perguntasLigadas().map((item) => (
                 <details key={item.pergunta} className="group py-1">
@@ -580,15 +630,15 @@ export default function PaginaInicial() {
           </div>
         </section>
 
-        {/* 7. Chamada final */}
+        {/* 8. Chamada final */}
         <section className="mx-auto max-w-5xl px-4 py-16 sm:px-5 md:py-20">
           <div className="rounded-xl2 bg-inverso px-6 py-12 text-center sm:px-8 sm:py-14">
             <h2 className="font-display text-3xl font-semibold text-balance text-inverso-texto">
-              Comece hoje. Leva um minuto.
+              Abra o estúdio de exemplo e mexa à vontade.
             </h2>
             <p className="mx-auto mt-3 max-w-md text-inverso-texto/80">
-              Veja tudo funcionando num estúdio de exemplo, sem cadastro, e assine quando fizer
-              sentido. Se mudar de ideia em {DIAS_PARA_DESISTIR} dias, devolvemos o seu dinheiro.
+              Não precisa de cadastro. Se servir pra você, assina por Pix. Se mudar de ideia em{" "}
+              {DIAS_PARA_DESISTIR} dias, devolvemos o seu dinheiro.
             </p>
             <a
               href="/demonstracao"

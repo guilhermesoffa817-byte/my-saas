@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CLASSIFICACOES_POR_MES,
+  CLIENTES_NO_PILOTO_DO_PRO,
   PERGUNTAS_POR_MES,
   RECURSOS,
   limiteDeIa,
   limiteDoPixAutomatico,
   CLIENTES_NO_PIX_AUTOMATICO_DO_PRO,
+  limiteDoPiloto,
   podeUsar,
   recursosLiberados,
   recursosLigados,
@@ -35,8 +37,8 @@ const comPlano = (plano: string, status = "ativa", validaAte = futuro) => ({
 });
 
 const DO_NORMAL = ["cobrar", "financas"] as const;
-const DO_PRO = ["documentos", "vencimentos", "custos", "relatorio", "pixAutomatico", "lembreteDeHorario"] as const;
-const DO_VIP = ["lembretes", "pixSemLimite", "equipe", "assistente"] as const;
+const DO_PRO = ["documentos", "vencimentos", "custos", "relatorio", "lembretes", "sinal", "pacotes", "pixAutomatico", "lembreteDeHorario"] as const;
+const DO_VIP = ["pilotoSemLimite", "pixSemLimite", "equipe", "assistente"] as const;
 
 describe("liberação por plano", () => {
   it("dá cobrança pelo WhatsApp e Finanças a todos os planos", () => {
@@ -48,7 +50,7 @@ describe("liberação por plano", () => {
     }
   });
 
-  it("leitura de contrato e recibo, contas, custos e relatório abrem do Pro para cima", () => {
+  it("leitura de contrato e recibo, contas, custos, relatório e cobrança no piloto abrem do Pro para cima", () => {
     for (const recurso of DO_PRO) {
       expect(podeUsar(comPlano("mensal"), recurso, AGORA)).toBe(false);
       expect(podeUsar(comPlano("anual"), recurso, AGORA)).toBe(false);
@@ -58,7 +60,7 @@ describe("liberação por plano", () => {
     }
   });
 
-  it("lembretes de cobrança, equipe e assistente são só do VIP", () => {
+  it("cobrança no piloto sem limite, equipe e assistente são só do VIP", () => {
     for (const recurso of DO_VIP) {
       expect(podeUsar(comPlano("mensal"), recurso, AGORA)).toBe(false);
       expect(podeUsar(comPlano("pro_mensal"), recurso, AGORA)).toBe(false);
@@ -144,5 +146,15 @@ describe("Pix que se confirma sozinho e lembrete do horário", () => {
     vi.stubEnv("WHATSAPP_TOKEN", "");
     expect(podeUsar(comPlano("vip_mensal"), "pixAutomatico", AGORA)).toBe(false);
     expect(podeUsar(comPlano("vip_mensal"), "lembreteDeHorario", AGORA)).toBe(false);
+  });
+});
+
+describe("limite da cobrança no piloto", () => {
+  it("Normal não tem, Pro tem 30 clientes por mês e VIP não tem limite", () => {
+    expect(limiteDoPiloto(comPlano("mensal"), AGORA)).toBe(0);
+    expect(limiteDoPiloto(comPlano("pro_mensal"), AGORA)).toBe(CLIENTES_NO_PILOTO_DO_PRO);
+    expect(limiteDoPiloto(comPlano("pro_anual"), AGORA)).toBe(30);
+    expect(limiteDoPiloto(comPlano("vip_mensal"), AGORA)).toBeNull();
+    expect(limiteDoPiloto(comPlano("vip_anual"), AGORA)).toBeNull();
   });
 });

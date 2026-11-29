@@ -1,5 +1,6 @@
 import {
   CLIENTES_NO_PIX_AUTOMATICO_DO_PRO,
+  CLIENTES_NO_PILOTO_DO_PRO,
   LEITURAS_POR_MES,
   PERGUNTAS_POR_MES,
   recursoLigado,
@@ -34,6 +35,14 @@ export const ITENS_DO_NORMAL: ItemDoPlano[] = [
     texto: "Finanças: o que entrou, o que saiu, o resumo do mês e o imposto estimado",
     recursos: ["financas"],
   },
+  { texto: "Controle de faltas: quem faltou, quantas vezes e quanto você perdeu no mês", recursos: [] },
+  { texto: "Comanda: produto vendido e serviço extra somam no atendimento", recursos: [] },
+  {
+    texto: "Clientes sumidos e aniversariantes, com a mensagem pronta para mandar no WhatsApp",
+    recursos: [],
+  },
+  { texto: "Pedido de avaliação no Google depois do atendimento, com um toque", recursos: [] },
+  { texto: "Bossa na tela do celular, como um aplicativo, sem baixar da loja", recursos: [] },
 ];
 
 /** O que o Pro acrescenta. A tela mostra "Tudo do Normal" antes. */
@@ -45,6 +54,15 @@ export const ITENS_DO_PRO: ItemDoPlano[] = [
   {
     texto: `Pix que se confirma sozinho: a cliente paga e a cobrança já aparece como paga, para até ${CLIENTES_NO_PIX_AUTOMATICO_DO_PRO} clientes por mês`,
     recursos: ["pixAutomatico"],
+  },
+  {
+    texto:
+      "Sinal no Pix para marcar pelo link, para todos ou só para quem já faltou. Não pagou no prazo, o horário volta a ficar livre",
+    recursos: ["sinal"],
+  },
+  {
+    texto: "Pacotes de sessões (10 escovas, 5 drenagens), vendidos com Pix e com o saldo de cada cliente",
+    recursos: ["pacotes"],
   },
   {
     texto: `Foto do contrato, do recibo ou da conta lida pela IA, até ${LEITURAS_POR_MES} por mês, e você confere antes de salvar`,
@@ -62,6 +80,10 @@ export const ITENS_DO_PRO: ItemDoPlano[] = [
     texto: "Relatório do mês para o contador, em planilha e PDF, com fechamento e link de acesso",
     recursos: ["relatorio"],
   },
+  {
+    texto: `Cobrança no piloto: todo dia o Bossa mostra quem cobrar (antes, no dia e depois do vencimento), com a mensagem e o Pix prontos, para até ${CLIENTES_NO_PILOTO_DO_PRO} clientes por mês`,
+    recursos: ["lembretes"],
+  },
 ];
 
 /** O que o VIP acrescenta. A tela mostra "Tudo do Pro" antes. */
@@ -72,12 +94,12 @@ export const ITENS_DO_VIP: ItemDoPlano[] = [
   },
   {
     texto:
-      "Cobrança no piloto: todo dia o Bossa mostra quem cobrar (antes, no dia e depois do vencimento), com a mensagem e o Pix prontos para mandar",
-    recursos: ["lembretes"],
+      "Cobrança no piloto sem limite de clientes por mês",
+    recursos: ["pilotoSemLimite"],
   },
   {
     texto:
-      "Equipe: quem trabalha com você, quem atende cada horário, ausências e pagamentos, que já entram como despesa",
+      "Equipe: quem atende cada horário, quanto cada pessoa fatura e, para quem é CLT, o custo real, as faltas, as férias e o 13º",
     recursos: ["equipe"],
   },
   {

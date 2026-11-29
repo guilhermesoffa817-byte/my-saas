@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { exigirLeituraDoRecurso } from "@/lib/guardas";
 import { Cartao, TituloDaTela } from "@/componentes/ui/cartao";
 import { Vazio } from "@/componentes/ui/estados";
-import { dataEHora, hojeNoEstudio, paraDataPura } from "@/lib/formato";
+import { dataEHora, emReais, hojeNoEstudio, paraDataPura } from "@/lib/formato";
 import { precoDoAtendimento } from "@/lib/preco-do-atendimento";
 import { FormularioDeCobranca } from "./formulario";
 
@@ -29,6 +29,11 @@ export default async function PaginaNovaCobranca({
           precoCentavos: true,
           cliente: { select: { id: true, nome: true } },
           servico: { select: { nome: true, precoCentavos: true } },
+          // O sinal já pago faz parte do preço: a cobrança pede só o resto.
+          cobrancas: {
+            where: { tipo: "sinal", situacao: "paga" },
+            select: { valorCentavos: true },
+          },
         },
       })
     : null;
@@ -53,8 +58,11 @@ export default async function PaginaNovaCobranca({
   }
 
   // O preço guardado no horário, que é o do dia em que ele foi marcado.
+  const sinalPago = agendamento
+    ? agendamento.cobrancas.reduce((soma, c) => soma + c.valorCentavos, 0)
+    : 0;
   const valor = agendamento
-    ? (precoDoAtendimento(agendamento) / 100).toFixed(2).replace(".", ",")
+    ? (Math.max(0, precoDoAtendimento(agendamento) - sinalPago) / 100).toFixed(2).replace(".", ",")
     : "";
 
   return (
@@ -62,7 +70,7 @@ export default async function PaginaNovaCobranca({
       <TituloDaTela
         explicacao={
           agendamento
-            ? `${agendamento.cliente.nome} · ${agendamento.servico.nome} · ${dataEHora(agendamento.inicio)}`
+            ? `${agendamento.cliente.nome} · ${agendamento.servico.nome} · ${dataEHora(agendamento.inicio)}${sinalPago > 0 ? ` · Já pago de sinal: ${emReais(sinalPago)}` : ""}`
             : "Confira o valor e o prazo. A mensagem vem na tela seguinte."
         }
       >

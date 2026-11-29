@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { agoraDoPedido } from "@/lib/agora";
 import { exigirLeituraDoRecurso } from "@/lib/guardas";
 import { podeUsar } from "@/lib/recursos";
+import { pilotoDoMes } from "@/lib/piloto-do-mes";
 import { Cartao, Secao, TituloDaTela } from "@/componentes/ui/cartao";
 import { Aviso, Etiqueta, ROTULO_DA_COBRANCA, TOM_DA_COBRANCA } from "@/componentes/ui/etiqueta";
 import { BotaoConfirmar, BotaoCopiar } from "@/componentes/ui/botao";
@@ -67,6 +68,8 @@ export default async function PaginaDaCobranca({
       mpPagamentoId: true,
       pixCopiaECola: true,
       pixExpiraEm: true,
+      tipo: true,
+      descricao: true,
       cliente: { select: { id: true, nome: true, telefone: true, semLembretes: true } },
       agendamento: {
         select: { inicio: true, status: true, servico: { select: { nome: true } } },
@@ -143,7 +146,9 @@ export default async function PaginaDaCobranca({
     jaEnviados: cobranca.lembretes.map((item) => item.momento as CodigoDoMomento),
   });
 
+  const piloto = await pilotoDoMes(prisma, usuario);
   const temLembretes = podeUsar(usuario, "lembretes");
+  const cabeNoPiloto = piloto.podeLembrar(cobranca.cliente.id);
   const tomSugerido: Tom = escolha?.momento.tomSugerido ?? tomDoPrazo(cobranca.vencimento, hoje);
 
   const telefone = telefoneParaWhatsApp(cobranca.cliente.telefone);
@@ -168,9 +173,11 @@ export default async function PaginaDaCobranca({
 
       {cobranca.agendamento ? (
         <p className="text-sm text-carvao-suave">
-          Do atendimento de {cobranca.agendamento.servico.nome}, em{" "}
+          {cobranca.tipo === "sinal" ? "Sinal do" : "Do"} atendimento de {cobranca.agendamento.servico.nome}, em{" "}
           {dataEHora(cobranca.agendamento.inicio)}.
         </p>
+      ) : cobranca.descricao ? (
+        <p className="text-sm text-carvao-suave">{cobranca.descricao}.</p>
       ) : null}
 
       {!telefone.certo && aberta ? <Aviso tom="atencao">{telefone.motivo}</Aviso> : null}
@@ -229,12 +236,14 @@ export default async function PaginaDaCobranca({
               linkBase={linkBase}
               cobrancaId={cobranca.id}
               demonstracao={demonstracao}
-              podeLembrar={temLembretes && !cobranca.cliente.semLembretes && escolha !== null}
+              podeLembrar={temLembretes && cabeNoPiloto && !cobranca.cliente.semLembretes && escolha !== null}
               avisoDoLembrete={
                 cobranca.cliente.semLembretes
                   ? "Esse cliente pediu para não receber lembrete, então o Bossa não vai sugerir outro aviso."
                   : !temLembretes
-                    ? "Guardar o histórico de lembretes faz parte do plano VIP. A mensagem você manda do mesmo jeito."
+                    ? "Guardar o histórico de lembretes vem a partir do plano Pro. A mensagem você manda do mesmo jeito."
+                    : !cabeNoPiloto
+                      ? `Você já lembrou ${piloto.limite} clientes este mês, o limite do Pro. A mensagem você manda do mesmo jeito; o VIP não tem limite.`
                     : "Nenhum lembrete pendente para hoje. O envio não precisa ser registrado."
               }
             />
@@ -279,7 +288,9 @@ export default async function PaginaDaCobranca({
         <Secao
           titulo="Recebeu?"
           explicacao={
-            cobranca.agendamentoId
+            cobranca.tipo === "sinal"
+              ? "O sinal faz parte do preço do atendimento: ele não entra sozinho nas Finanças. Entra junto com o atendimento concluído, e a cobrança do resto já desconta o sinal. Se o cliente faltar, o sinal vira entrada."
+              : cobranca.agendamentoId
               ? "O valor recebido passa a ser o valor desse atendimento nas Finanças, e entra no faturamento pelo atendimento concluído na agenda, para não ser contado duas vezes."
               : "Ao marcar como paga, o valor entra como entrada nas suas finanças."
           }
@@ -291,7 +302,7 @@ export default async function PaginaDaCobranca({
             />
           </Cartao>
 
-          {cobranca.agendamento && cobranca.agendamento.status !== "concluido" ? (
+          {cobranca.agendamento && cobranca.agendamento.status !== "concluido" && cobranca.tipo !== "sinal" ? (
             <Aviso tom="atencao">
               O atendimento ainda não está marcado como concluído na agenda, então
               ele não entrou no faturamento do mês. Marque como concluído quando
@@ -307,6 +318,7 @@ export default async function PaginaDaCobranca({
         não aparecia em lugar nenhum das Finanças.
       */}
       {situacao === "paga" &&
+      cobranca.tipo !== "sinal" &&
       cobranca.agendamento &&
       cobranca.agendamento.status === "agendado" ? (
         <Aviso tom="atencao">

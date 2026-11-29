@@ -21,6 +21,11 @@ const TRACOS: Record<string, string> = {
   cartao: "M3.5 7.5A1.5 1.5 0 0 1 5 6h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 18H5a1.5 1.5 0 0 1-1.5-1.5v-9Zm0 3h17M6.5 14.5h3",
   chave:
     "M14.5 9.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Zm0 0H21m-2.5 0v3m-2.5-3v2",
+  /** Caixa de pacote: os pacotes de sessões. */
+  pacote: "M12 3 4 7v10l8 4 8-4V7l-8-4ZM4 7l8 4m0 0 8-4m-8 4v10",
+  /** Coração: a fidelidade. */
+  coracao:
+    "M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z",
   mais: "M4.5 7h15m-15 5h15m-15 5h15",
   balanca:
     "M12 4v16m-5 0h10M5 7.5h14M7 7.5l-3 6a3 3 0 0 0 6 0l-3-6Zm10 0-3 6a3 3 0 0 0 6 0l-3-6Z",
