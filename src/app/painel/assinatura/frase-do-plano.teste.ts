@@ -11,7 +11,7 @@ describe("a faixa 'Essa parte é do plano Pro/VIP'", () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     vi.stubEnv("SUPABASE_URL", "https://exemplo.supabase.co");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "chave-de-servico");
-    expect(oQueOPlanoLibera("pro")).toBe("O Pro libera contas a pagar, custos e relatório para o contador.");
+    expect(oQueOPlanoLibera("pro")).toBe("O Pro libera contas a pagar, custos, relatório para o contador, sinal no Pix e pacotes de sessões.");
     expect(oQueOPlanoLibera("vip")).toBe("O VIP tem tudo do Pro e libera lembretes de cobrança e equipe.");
     expect(oQueOPlanoLibera("pro") + oQueOPlanoLibera("vip")).not.toMatch(/leitura|assistente|\bIA\b|intelig/i);
   });
@@ -21,7 +21,7 @@ describe("a faixa 'Essa parte é do plano Pro/VIP'", () => {
     vi.stubEnv("SUPABASE_URL", "https://exemplo.supabase.co");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "chave-de-servico");
     expect(oQueOPlanoLibera("pro")).toBe(
-      "O Pro libera leitura de contrato e recibo, contas a pagar, custos e relatório para o contador.",
+      "O Pro libera leitura de contrato e recibo, contas a pagar, custos, relatório para o contador, sinal no Pix e pacotes de sessões.",
     );
     expect(oQueOPlanoLibera("vip")).toBe(
       "O VIP tem tudo do Pro e libera lembretes de cobrança, equipe e o assistente.",

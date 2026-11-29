@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { exigirEscrita } from "@/lib/guardas";
+import { podeUsar } from "@/lib/recursos";
 import {
   ligarAgendaOnline,
   lerConfiguracao,
@@ -23,6 +24,8 @@ export async function salvarAgendaOnline(_anterior: Resposta, dados: FormData): 
 
   const entrada = lerConfiguracao(dados);
   if ("erro" in entrada) return { erro: entrada.erro };
+  // Sinal é do Pro: sem o plano, o que já está salvo não muda.
+  if (!podeUsar(usuario, "sinal")) delete entrada.sinal;
 
   const salvo = await salvarConfiguracao(prisma, usuario.id, entrada);
   if ("erro" in salvo) return { erro: salvo.erro };

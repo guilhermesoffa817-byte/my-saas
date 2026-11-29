@@ -15,6 +15,7 @@ import {
 import { deHorarioLocal, diaDaSemanaCurto, emReais, hora } from "@/lib/formato";
 import { linkDoWhatsApp, telefoneParaWhatsApp } from "@/lib/telefone";
 import { usuarioAtual } from "@/lib/sessao";
+import { liberarSinaisVencidos } from "@/lib/sinal";
 import { ConfirmarHorario, ConfirmarNaDemonstracao, FluxoDoAgendamento } from "./confirmar";
 import { DESTINO_DA_DEMONSTRACAO } from "@/lib/demonstracao/conta";
 
@@ -114,6 +115,11 @@ export default async function PaginaDeAgendamento({
     pedido && "id" in pedido && agenda.escolhe
       ? (agenda.pessoas.find((item) => item.id === pedido.id) ?? null)
       : null;
+
+  // Sinal que não chegou no prazo libera o horário antes de montar a lista.
+  if (pagina.situacao === "aberta" && agenda.sinal) {
+    await liberarSinaisVencidos(prisma, agenda.usuarioId, agora);
+  }
 
   const dias: DiaOferecido[] =
     servico && pedido ? await horariosOferecidos(prisma, agenda, servico, pedido, agora) : [];
@@ -318,6 +324,9 @@ export default async function PaginaDeAgendamento({
                   dia={diaEscolhido.dia}
                   hora={hora(horarioEscolhido.inicio)}
                   nomeNegocio={agenda.nomeNegocio}
+                  sinalPercentual={
+                    agenda.sinal && agenda.sinal.paraQuem === "todos" ? agenda.sinal.percentual : null
+                  }
                   voltarParaHorarios={enderecoDoPasso(
                     agenda.link,
                     { ...base, dia: diaEscolhido.dia },

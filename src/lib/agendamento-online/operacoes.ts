@@ -27,7 +27,13 @@ import {
 } from "@/lib/formato";
 import { linkDoWhatsApp, telefoneParaWhatsApp } from "@/lib/telefone";
 import { montarPix } from "@/lib/pix";
-import { liberarSinaisVencidos, pedeSinal, valorDoSinal } from "@/lib/sinal";
+import {
+  PERCENTUAIS_DE_SINAL,
+  PRAZOS_DO_SINAL,
+  liberarSinaisVencidos,
+  pedeSinal,
+  valorDoSinal,
+} from "@/lib/sinal";
 import {
   diasDaJanela,
   escolherQuemAtende,
@@ -730,6 +736,8 @@ export type EntradaDaConfiguracao = {
   servicosIds: string[];
   escolherQuemAtende: boolean;
   donaAtende: boolean;
+  /** Sinal no Pix. Ausente: não mexe no que já está salvo. */
+  sinal?: { percentual: number; paraQuem: "todos" | "faltosos"; prazoHoras: number };
 };
 
 /** Lê o formulário da configuração. Tudo o que vem do navegador é conferido aqui. */
@@ -771,10 +779,28 @@ export function lerConfiguracao(dados: FormData): EntradaDaConfiguracao | { erro
     ...new Set(dados.getAll("servico").filter((valor): valor is string => typeof valor === "string")),
   ];
 
+  let sinal: EntradaDaConfiguracao["sinal"];
+  if (dados.has("sinalPercentual")) {
+    const percentual = Number(texto("sinalPercentual"));
+    const paraQuem = texto("sinalParaQuem");
+    const prazoHoras = Number(texto("sinalPrazoHoras"));
+    if (!(PERCENTUAIS_DE_SINAL as readonly number[]).includes(percentual)) {
+      return { erro: "Escolha o valor do sinal da lista." };
+    }
+    if (paraQuem !== "todos" && paraQuem !== "faltosos") {
+      return { erro: "Escolha de quem o sinal é pedido." };
+    }
+    if (!(PRAZOS_DO_SINAL as readonly number[]).includes(prazoHoras)) {
+      return { erro: "Escolha o prazo do sinal da lista." };
+    }
+    sinal = { percentual, paraQuem, prazoHoras };
+  }
+
   return {
     link,
     antecedenciaMin,
     diasAFrente,
+    sinal,
     faixas: faixas.faixas,
     servicosIds,
     escolherQuemAtende: dados.get("escolherQuemAtende") === "on",
@@ -809,6 +835,13 @@ export async function salvarConfiguracao(
         diasAFrente: entrada.diasAFrente,
         escolherQuemAtende: entrada.escolherQuemAtende,
         donaAtende: entrada.donaAtende,
+        ...(entrada.sinal
+          ? {
+              sinalPercentual: entrada.sinal.percentual,
+              sinalParaQuem: entrada.sinal.paraQuem,
+              sinalPrazoHoras: entrada.sinal.prazoHoras,
+            }
+          : {}),
       };
       await tx.agendaOnline.upsert({
         where: { usuarioId },

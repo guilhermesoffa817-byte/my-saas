@@ -39,6 +39,8 @@ export default async function PaginaCobrancas({
       vencimento: true,
       situacao: true,
       pagaEm: true,
+      tipo: true,
+      descricao: true,
       cliente: { select: { nome: true, semLembretes: true } },
       lembretes: { select: { momento: true } },
     },
@@ -185,6 +187,8 @@ type CobrancaNaLista = {
   vencimento: Date;
   pagaEm: Date | null;
   naTela: string;
+  tipo: string;
+  descricao: string | null;
   cliente: { nome: string };
 };
 
@@ -202,7 +206,14 @@ function LinhaDaCobranca({
       <Cartao destaque={destaque} className="transition hover:border-terracota/50">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <p className="truncate font-semibold text-carvao">{cobranca.cliente.nome}</p>
+            <p className="truncate font-semibold text-carvao">
+              {cobranca.cliente.nome}
+              {cobranca.tipo === "sinal" ? (
+                <span className="font-normal text-carvao-suave"> · sinal</span>
+              ) : cobranca.descricao ? (
+                <span className="font-normal text-carvao-suave"> · {cobranca.descricao}</span>
+              ) : null}
+            </p>
             <p className="mt-0.5 text-sm text-carvao-suave">
               {cobranca.naTela === "paga" && cobranca.pagaEm
                 ? `Paga em ${dataPuraCurta(cobranca.pagaEm)}`

@@ -96,7 +96,7 @@ describe("o estúdio de exemplo", () => {
     expect(situacoes).toContain("atrasada");
     expect(situacoes).toContain("paga");
     // Cada horário tem no máximo uma cobrança: o banco recusaria a segunda.
-    const horarios = dados.cobrancas.map((c) => c.agendamentoId);
+    const horarios = dados.cobrancas.map((c) => c.agendamentoId).filter(Boolean);
     expect(new Set(horarios).size).toBe(horarios.length);
   });
 
@@ -205,6 +205,8 @@ describe("o estúdio de exemplo", () => {
       dados.lancamentos,
       dados.pagamentosDaEquipe,
       dados.cobrancas,
+      dados.pacotesDeServico,
+      dados.pacotesDosClientes,
       dados.repeticoes,
       dados.vencimentos,
       dados.documentos,

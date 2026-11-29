@@ -93,7 +93,7 @@ describe("agenda, serviços, clientes, cobranças e equipe", () => {
       ],
       { inicio: "2026-10-05", fim: "2026-10-11" },
     );
-    expect(resultado.por_situacao).toEqual({ concluidos: 1, cancelados: 1, passaram_sem_conclusao: 1, ainda_por_vir: 1 });
+    expect(resultado.por_situacao).toEqual({ concluidos: 1, cancelados: 1, faltas: 0, passaram_sem_conclusao: 1, ainda_por_vir: 1 });
     expect(resultado.por_dia_da_semana[0]).toMatchObject({ dia: "Segunda-feira", horarios_marcados: 2, horas_marcadas: 1.5 });
     expect(resultado.por_dia_da_semana[1]).toMatchObject({ dia: "Terça-feira", horarios_marcados: 0, cancelados: 1 });
     expect(resultado.por_faixa_de_horario.map((f) => f.horarios_marcados)).toEqual([1, 1, 1]);

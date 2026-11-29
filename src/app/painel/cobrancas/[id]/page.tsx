@@ -57,6 +57,8 @@ export default async function PaginaDaCobranca({
       formaDePagamento: true,
       pagaEm: true,
       agendamentoId: true,
+      tipo: true,
+      descricao: true,
       cliente: { select: { id: true, nome: true, telefone: true, semLembretes: true } },
       agendamento: {
         select: { inicio: true, status: true, servico: { select: { nome: true } } },
@@ -140,9 +142,11 @@ export default async function PaginaDaCobranca({
 
       {cobranca.agendamento ? (
         <p className="text-sm text-carvao-suave">
-          Do atendimento de {cobranca.agendamento.servico.nome}, em{" "}
+          {cobranca.tipo === "sinal" ? "Sinal do" : "Do"} atendimento de {cobranca.agendamento.servico.nome}, em{" "}
           {dataEHora(cobranca.agendamento.inicio)}.
         </p>
+      ) : cobranca.descricao ? (
+        <p className="text-sm text-carvao-suave">{cobranca.descricao}.</p>
       ) : null}
 
       {!telefone.certo && aberta ? <Aviso tom="atencao">{telefone.motivo}</Aviso> : null}
@@ -222,7 +226,9 @@ export default async function PaginaDaCobranca({
         <Secao
           titulo="Recebeu?"
           explicacao={
-            cobranca.agendamentoId
+            cobranca.tipo === "sinal"
+              ? "O sinal faz parte do preço do atendimento: ele não entra sozinho nas Finanças. Entra junto com o atendimento concluído, e a cobrança do resto já desconta o sinal. Se o cliente faltar, o sinal vira entrada."
+              : cobranca.agendamentoId
               ? "O valor recebido passa a ser o valor desse atendimento nas Finanças, e entra no faturamento pelo atendimento concluído na agenda, para não ser contado duas vezes."
               : "Ao marcar como paga, o valor entra como entrada nas suas finanças."
           }
@@ -234,7 +240,7 @@ export default async function PaginaDaCobranca({
             />
           </Cartao>
 
-          {cobranca.agendamento && cobranca.agendamento.status !== "concluido" ? (
+          {cobranca.agendamento && cobranca.agendamento.status !== "concluido" && cobranca.tipo !== "sinal" ? (
             <Aviso tom="atencao">
               O atendimento ainda não está marcado como concluído na agenda, então
               ele não entrou no faturamento do mês. Marque como concluído quando
@@ -250,6 +256,7 @@ export default async function PaginaDaCobranca({
         não aparecia em lugar nenhum das Finanças.
       */}
       {situacao === "paga" &&
+      cobranca.tipo !== "sinal" &&
       cobranca.agendamento &&
       cobranca.agendamento.status === "agendado" ? (
         <Aviso tom="atencao">

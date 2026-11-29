@@ -57,6 +57,19 @@ export const SECUNDARIOS: Destino[] = [
     icone: "etiqueta",
   },
   {
+    href: "/painel/pacotes",
+    rotulo: "Pacotes",
+    explicacao: "Venda várias sessões de uma vez, como 10 escovas.",
+    icone: "pacote",
+    recurso: "pacotes",
+  },
+  {
+    href: "/painel/fidelidade",
+    rotulo: "Fidelidade",
+    explicacao: "Aniversários, clientes sumidos e quem mais falta.",
+    icone: "coracao",
+  },
+  {
     href: "/painel/agendamento-online",
     rotulo: "Agendamento online",
     explicacao: "Seu link para o cliente marcar o horário sozinho.",

@@ -1,9 +1,23 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { BotaoEnviar } from "@/componentes/ui/botao";
 import { Aviso } from "@/componentes/ui/etiqueta";
 import { ligarOuDesligar, salvarAgendaOnline } from "./acoes";
+
+export type SinalDoFormulario = {
+  /** O plano libera o sinal. Falso: a seção aparece travada. */
+  liberado: boolean;
+  etiqueta: string | null;
+  linkDoPlano: string;
+  temPix: boolean;
+  percentual: number;
+  paraQuem: string;
+  prazoHoras: number;
+  percentuais: readonly number[];
+  prazos: { valor: number; rotulo: string }[];
+};
 
 export type FaixaDoFormulario = { diaDaSemana: number; inicio: string; fim: string };
 
@@ -167,6 +181,7 @@ export function FormularioDaAgenda({
   antecedencias,
   servicos,
   equipe,
+  sinal,
 }: {
   link: string;
   prefixo: string;
@@ -176,6 +191,7 @@ export function FormularioDaAgenda({
   antecedencias: { valor: number; rotulo: string }[];
   servicos: { id: string; nome: string; detalhe: string; marcado: boolean }[];
   equipe: { escolherQuemAtende: boolean; donaAtende: boolean; pessoas: number } | null;
+  sinal: SinalDoFormulario;
 }) {
   const [estado, acao] = useActionState(salvarAgendaOnline, null);
 
@@ -323,6 +339,97 @@ export function FormularioDaAgenda({
       ) : (
         <input type="hidden" name="donaAtende" value="on" />
       )}
+
+      <fieldset className="space-y-3 rounded-xl border border-areia-escura/70 bg-creme px-3 py-3">
+        <legend className="rotulo px-1">
+          Sinal no Pix
+          {sinal.etiqueta ? (
+            <span className="ml-2 inline-block rounded-full border border-areia-escura px-2 py-px align-middle font-sans text-[11px] font-semibold text-carvao-suave">
+              {sinal.etiqueta}
+            </span>
+          ) : null}
+        </legend>
+        <p className="text-xs leading-relaxed text-carvao-suave">
+          Para garantir o horário, o cliente paga uma parte do valor no Pix na hora de marcar.
+          Se ele faltar, o sinal fica com você.
+        </p>
+
+        {sinal.liberado ? (
+          <>
+            {!sinal.temPix ? (
+              <Aviso tom="atencao">
+                Cadastre sua chave Pix para pedir sinal.{" "}
+                <Link href="/painel/cobrancas/ajustes" className="font-semibold underline">
+                  Cadastrar chave Pix
+                </Link>
+              </Aviso>
+            ) : null}
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label className="rotulo" htmlFor="sinalPercentual">
+                  Quanto pedir
+                </label>
+                <select
+                  id="sinalPercentual"
+                  name="sinalPercentual"
+                  defaultValue={String(sinal.percentual)}
+                  className="campo"
+                >
+                  {sinal.percentuais.map((valor) => (
+                    <option key={valor} value={valor}>
+                      {valor === 0 ? "Sem sinal" : valor === 100 ? "O valor todo" : `${valor}% do valor`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="rotulo" htmlFor="sinalParaQuem">
+                  Para quem
+                </label>
+                <select
+                  id="sinalParaQuem"
+                  name="sinalParaQuem"
+                  defaultValue={sinal.paraQuem}
+                  className="campo"
+                >
+                  <option value="todos">Todo mundo</option>
+                  <option value="faltosos">Só para quem já faltou</option>
+                </select>
+              </div>
+              <div>
+                <label className="rotulo" htmlFor="sinalPrazoHoras">
+                  Prazo para pagar
+                </label>
+                <select
+                  id="sinalPrazoHoras"
+                  name="sinalPrazoHoras"
+                  defaultValue={String(sinal.prazoHoras)}
+                  className="campo"
+                >
+                  {sinal.prazos.map((prazo) => (
+                    <option key={prazo.valor} value={prazo.valor}>
+                      {prazo.rotulo}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <p className="text-xs leading-relaxed text-carvao-suave">
+              Passou do prazo sem pagar, o horário volta a ficar livre. Quando o Pix cair,
+              abra a cobrança do sinal na agenda e marque como paga.
+            </p>
+          </>
+        ) : (
+          <div className="space-y-2">
+            <p className="text-sm text-carvao-suave">
+              O sinal no Pix faz parte do plano {sinal.etiqueta ?? "Pro"}.
+            </p>
+            <Link href={sinal.linkDoPlano} className="botao-suave">
+              Ver os planos
+            </Link>
+          </div>
+        )}
+      </fieldset>
 
       {estado?.erro ? <Aviso tom="erro">{estado.erro}</Aviso> : null}
       {estado?.recado ? <Aviso tom="boa">{estado.recado}</Aviso> : null}
