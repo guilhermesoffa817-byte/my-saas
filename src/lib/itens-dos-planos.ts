@@ -69,7 +69,7 @@ export const ITENS_DO_VIP: ItemDoPlano[] = [
   },
   {
     texto:
-      "Equipe: quem trabalha com você, quem atende cada horário, ausências e pagamentos, que já entram como despesa",
+      "Equipe: quem atende cada horário, quanto cada pessoa fatura e, para quem é CLT, o custo real, as faltas, as férias e o 13º",
     recursos: ["equipe"],
   },
   {
