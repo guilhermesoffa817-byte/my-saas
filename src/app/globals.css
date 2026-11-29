@@ -3,22 +3,22 @@
 /*
   Os nomes das cores continuam os mesmos de antes (terracota, creme, areia...)
   para que nenhuma tela precise ser reescrita. O que mudou foram os valores:
-  agora a paleta é azul sobre branco no claro e sobre preto no escuro.
+  agora a paleta é verde sobre creme quente no claro e sobre marrom escuro no escuro.
 */
 @theme {
-  --color-creme: #f6f8fb;
-  --color-superficie: #ffffff;
-  --color-areia: #eaf0f8;
-  --color-areia-escura: #d4dfee;
-  --color-terracota: #1d4ed8;
-  --color-terracota-escura: #1e3fa8;
+  --color-creme: #f7f3ec;
+  --color-superficie: #fffdf9;
+  --color-areia: #efe7da;
+  --color-areia-escura: #ddd0bd;
+  --color-terracota: #1f5c45;
+  --color-terracota-escura: #174634;
   --color-acento-texto: #ffffff;
-  --color-rose: #dce8fd;
-  --color-oliva: #0369a1;
-  --color-carvao: #0b1220;
-  --color-carvao-suave: #4b5873;
-  --color-inverso: #0b1220;
-  --color-inverso-texto: #f3f6fc;
+  --color-rose: #f3e3d6;
+  --color-oliva: #9a5b2e;
+  --color-carvao: #1f1a16;
+  --color-carvao-suave: #5c5249;
+  --color-inverso: #1f2a24;
+  --color-inverso-texto: #f7f3ec;
 
   --font-display: var(--fonte-display), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--fonte-texto), ui-sans-serif, system-ui, sans-serif;
@@ -34,38 +34,38 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) {
     color-scheme: dark;
-    --color-creme: #070a12;
-    --color-superficie: #0f141f;
-    --color-areia: #161d2b;
-    --color-areia-escura: #28324a;
-    --color-terracota: #60a5fa;
-    --color-terracota-escura: #3b82f6;
-    --color-acento-texto: #05080f;
-    --color-rose: #152238;
-    --color-oliva: #38bdf8;
-    --color-carvao: #eef2f9;
-    --color-carvao-suave: #9aa8c0;
-    --color-inverso: #121a2a;
-    --color-inverso-texto: #edf2fa;
+    --color-creme: #16130f;
+    --color-superficie: #1e1a16;
+    --color-areia: #29231d;
+    --color-areia-escura: #3d342b;
+    --color-terracota: #6fc3a0;
+    --color-terracota-escura: #58ab88;
+    --color-acento-texto: #10241b;
+    --color-rose: #2e231b;
+    --color-oliva: #d99a63;
+    --color-carvao: #f2ece3;
+    --color-carvao-suave: #b3a899;
+    --color-inverso: #26211b;
+    --color-inverso-texto: #f2ece3;
   }
 }
 
 /* E vale também quando o visitante escolhe escuro no botão, mesmo de dia. */
 :root[data-tema="escuro"] {
   color-scheme: dark;
-  --color-creme: #070a12;
-  --color-superficie: #0f141f;
-  --color-areia: #161d2b;
-  --color-areia-escura: #28324a;
-  --color-terracota: #60a5fa;
-  --color-terracota-escura: #3b82f6;
-  --color-acento-texto: #05080f;
-  --color-rose: #152238;
-  --color-oliva: #38bdf8;
-  --color-carvao: #eef2f9;
-  --color-carvao-suave: #9aa8c0;
-  --color-inverso: #121a2a;
-  --color-inverso-texto: #edf2fa;
+  --color-creme: #16130f;
+  --color-superficie: #1e1a16;
+  --color-areia: #29231d;
+  --color-areia-escura: #3d342b;
+  --color-terracota: #6fc3a0;
+  --color-terracota-escura: #58ab88;
+  --color-acento-texto: #10241b;
+  --color-rose: #2e231b;
+  --color-oliva: #d99a63;
+  --color-carvao: #f2ece3;
+  --color-carvao-suave: #b3a899;
+  --color-inverso: #26211b;
+  --color-inverso-texto: #f2ece3;
 }
 
 body {
@@ -105,7 +105,7 @@ body {
 
   .cartao {
     @apply rounded-2xl border border-areia-escura/70 bg-superficie p-6
-      shadow-[0_10px_40px_-28px_rgba(11,18,32,0.5)];
+      shadow-[0_10px_40px_-28px_rgba(31,26,22,0.5)];
   }
 
   /* Ação sem volta: apagar, cancelar. Vermelha para parar o polegar antes do toque. */
@@ -228,14 +228,14 @@ body {
     color-scheme: light;
     --color-creme: #ffffff;
     --color-superficie: #ffffff;
-    --color-areia: #eaf0f8;
-    --color-areia-escura: #d4dfee;
-    --color-terracota: #1d4ed8;
-    --color-terracota-escura: #1e3fa8;
+    --color-areia: #efe7da;
+    --color-areia-escura: #ddd0bd;
+    --color-terracota: #1f5c45;
+    --color-terracota-escura: #174634;
     --color-acento-texto: #ffffff;
-    --color-oliva: #0369a1;
-    --color-carvao: #0b1220;
-    --color-carvao-suave: #4b5873;
+    --color-oliva: #9a5b2e;
+    --color-carvao: #1f1a16;
+    --color-carvao-suave: #5c5249;
   }
 
   @page {

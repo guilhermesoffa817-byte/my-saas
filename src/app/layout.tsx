@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Inter } from "next/font/google";
+import { Fraunces, Instrument_Sans } from "next/font/google";
 import "./globals.css";
 import { scriptDoTema } from "@/componentes/script-do-tema";
 import { MedicaoDoSite } from "@/componentes/medicao-do-site";
@@ -11,14 +11,14 @@ import {
   TITULO_PADRAO,
 } from "@/lib/site";
 
-const display = Plus_Jakarta_Sans({
+const display = Fraunces({
   variable: "--fonte-display",
   subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+  weight: ["500", "600", "700"],
   display: "swap",
 });
 
-const texto = Inter({
+const texto = Instrument_Sans({
   variable: "--fonte-texto",
   subsets: ["latin"],
   display: "swap",
