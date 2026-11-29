@@ -48,6 +48,16 @@ model Usuario {
   sessaoVersao        Int       @default(0)
   /// Link "Avalie no Google" do estúdio, mandado ao cliente depois do atendimento.
   linkAvaliacaoGoogle String?
+  /// Lembrete automático do horário pelo WhatsApp (véspera e 2 horas antes).
+  /// A dona pode desligar em Cobranças > Ajustes.
+  lembreteDeHorario   Boolean   @default(true)
+  /// Conta do Mercado Pago ligada para o Pix automático. O token fica
+  /// cifrado (lib/cofre.ts) e nunca sai do servidor.
+  mpTokenCifrado      String?
+  mpRenovacaoCifrada  String?
+  mpTokenExpiraEm     DateTime?
+  mpContaNome         String?
+  mpConectadoEm       DateTime?
   criadoEm            DateTime  @default(now())
 
   assinatura              Assinatura?
@@ -65,6 +75,7 @@ model Usuario {
   ausencias               AusenciaDoColaborador[]
   pagamentosDaEquipe      PagamentoDeColaborador[]
   usosDeIa                UsoDeIa[]
+  lembretesDeHorario      LembreteDeAgendamento[]
   conversasDeIa           ConversaDeIa[]
   mensagensDeIa           MensagemDeIa[]
   agendaOnline            AgendaOnline?
@@ -106,6 +117,10 @@ model Pagamento {
   observacao    String?
   criadoEm      DateTime  @default(now())
   respondidoEm  DateTime?
+  /// Pix automático da assinatura (Mercado Pago da conta do Bossa).
+  mpPagamentoId String?
+  pixCopiaECola String?
+  pixExpiraEm   DateTime?
 
   usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 
@@ -185,15 +200,23 @@ model Agendamento {
   /// A entrada "sinal retido" criada quando o cliente faltou com o sinal pago.
   /// Sai junto se a falta for desfeita.
   sinalRetidoLancamentoId String?
+  /// Código do link público /confirmar/[codigo], que vai no lembrete. Criado
+  /// na primeira vez que o lembrete é montado.
+  codigoConfirmacao       String?   @unique
+  /// Quando a cliente tocou em "Confirmo" no link do lembrete.
+  confirmadoEm            DateTime?
+  /// Quando a cliente pediu para remarcar pelo link do lembrete.
+  remarcarPedidoEm        DateTime?
   criadoEm                DateTime  @default(now())
 
-  usuario         Usuario          @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  cliente         Cliente          @relation(fields: [clienteId], references: [id], onDelete: Cascade)
-  servico         Servico          @relation(fields: [servicoId], references: [id], onDelete: Restrict)
-  colaborador     Colaborador?     @relation(fields: [colaboradorId], references: [id], onDelete: SetNull)
-  pacoteDoCliente PacoteDoCliente? @relation(fields: [pacoteDoClienteId], references: [id], onDelete: SetNull)
+  usuario         Usuario                 @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  cliente         Cliente                 @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  servico         Servico                 @relation(fields: [servicoId], references: [id], onDelete: Restrict)
+  colaborador     Colaborador?            @relation(fields: [colaboradorId], references: [id], onDelete: SetNull)
+  pacoteDoCliente PacoteDoCliente?        @relation(fields: [pacoteDoClienteId], references: [id], onDelete: SetNull)
   cobrancas       Cobranca[]
   itensDaComanda  ItemDaComanda[]
+  lembretes       LembreteDeAgendamento[]
 
   @@index([usuarioId, inicio])
   @@index([clienteId])
@@ -253,6 +276,13 @@ model Cobranca {
   tipo             String    @default("atendimento")
   /// Do que é a cobrança, quando não é de um horário: "Pacote 10x Escova".
   descricao        String?
+  /// Pix automático (Mercado Pago da dona): o pagamento criado lá, o código
+  /// copia e cola e até quando ele vale. Pago lá, a cobrança se dá baixa sozinha.
+  mpPagamentoId    String?
+  pixCopiaECola    String?
+  pixExpiraEm      DateTime?
+  /// Quando o Pix automático foi gerado. Conta para o limite mensal do Pro.
+  pixGeradoEm      DateTime?
   criadoEm         DateTime  @default(now())
   atualizadoEm     DateTime  @updatedAt
 
@@ -278,6 +308,28 @@ model LembreteDeCobranca {
   cobranca Cobranca @relation(fields: [cobrancaId], references: [id], onDelete: Cascade)
 
   @@unique([cobrancaId, momento])
+}
+
+/// Cada lembrete de horário mandado à cliente: véspera ou 2 horas antes.
+/// O par horário e momento é único: o mesmo lembrete não sai duas vezes,
+/// nem se a rotina rodar em dobro.
+model LembreteDeAgendamento {
+  id            String   @id @default(cuid())
+  usuarioId     String
+  agendamentoId String
+  /// "vespera" ou "duas_horas".
+  momento       String
+  /// "enviando", "enviado" (pela API do WhatsApp) ou "falhou".
+  situacao      String   @default("enviando")
+  /// O id da mensagem no WhatsApp, ou o motivo da falha.
+  detalhe       String?
+  criadoEm      DateTime @default(now())
+
+  usuario     Usuario     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  agendamento Agendamento @relation(fields: [agendamentoId], references: [id], onDelete: Cascade)
+
+  @@unique([agendamentoId, momento])
+  @@index([usuarioId, criadoEm])
 }
 
 /// Tudo o que tem data e cobra uma atitude: a conta de luz, o aluguel, o fim de

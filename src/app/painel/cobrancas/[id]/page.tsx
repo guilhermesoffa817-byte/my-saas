@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { agoraDoPedido } from "@/lib/agora";
 import { exigirLeituraDoRecurso } from "@/lib/guardas";
 import { podeUsar } from "@/lib/recursos";
 import { pilotoDoMes } from "@/lib/piloto-do-mes";
@@ -34,17 +35,23 @@ import { Mensagem } from "./mensagem";
 import { FormularioDePagamento } from "./pagamento";
 import { cancelarCobranca } from "../acoes";
 import { DESTINO_DA_DEMONSTRACAO } from "@/lib/demonstracao/conta";
+import { conferirPixDaCobranca, pixAutomaticoDoMes } from "@/lib/pix-automatico/operacoes";
+import { BotaoEnviar } from "@/componentes/ui/botao";
+import { gerarPixAutomatico } from "../pix-automatico";
 
 export const metadata = { title: "Cobrança" };
 export const dynamic = "force-dynamic";
 
 export default async function PaginaDaCobranca({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ pix?: string }>;
 }) {
   const { usuario, demonstracao } = await exigirLeituraDoRecurso("cobrar");
   const { id } = await params;
+  const { pix: erroDoPix } = await searchParams;
 
   // O estúdio da sessão entra na busca. Cobrança de outro estúdio não é
   // "proibida": ela simplesmente não existe para quem perguntou.
@@ -58,6 +65,9 @@ export default async function PaginaDaCobranca({
       formaDePagamento: true,
       pagaEm: true,
       agendamentoId: true,
+      mpPagamentoId: true,
+      pixCopiaECola: true,
+      pixExpiraEm: true,
       tipo: true,
       descricao: true,
       cliente: { select: { id: true, nome: true, telefone: true, semLembretes: true } },
@@ -69,6 +79,15 @@ export default async function PaginaDaCobranca({
   });
 
   if (!cobranca) notFound();
+
+  /*
+    Pix que se confirma sozinho: se a cliente pagou e o aviso do Mercado Pago
+    ainda não chegou (ou se perdeu), abrir a cobrança já confere e dá baixa.
+  */
+  if (!demonstracao && cobranca.situacao === "aberta" && cobranca.mpPagamentoId) {
+    const conferido = await conferirPixDaCobranca(prisma, cobranca.id, null);
+    if (conferido === "paga") redirect(`/painel/cobrancas/${cobranca.id}`);
+  }
 
   const hoje = hojeNoEstudio();
   const situacao = situacaoDaCobranca(cobranca, hoje);
@@ -86,7 +105,16 @@ export default async function PaginaDaCobranca({
         })
       : null;
 
-  const codigoPix = pix?.certo ? pix.codigo : null;
+  /* O Pix do Mercado Pago, quando existe e ainda vale, toma o lugar do Pix da chave. */
+  const pixAutomaticoValendo =
+    cobranca.pixCopiaECola && cobranca.pixExpiraEm && cobranca.pixExpiraEm.getTime() > agoraDoPedido().getTime()
+      ? cobranca.pixCopiaECola
+      : null;
+  const temPixAutomatico = podeUsar(usuario, "pixAutomatico");
+  const mercadoPagoConectado = Boolean(usuario.mpTokenCifrado);
+  const pixDoMes = temPixAutomatico && !pixAutomaticoValendo ? await pixAutomaticoDoMes(prisma, usuario) : null;
+
+  const codigoPix = pixAutomaticoValendo ?? (pix?.certo ? pix.codigo : null);
   const qr = codigoPix ? await qrCodeSvg(codigoPix) : null;
 
   /* Os três textos, prontos, para a tela só trocar entre eles. */
@@ -167,6 +195,35 @@ export default async function PaginaDaCobranca({
           <Link href="/painel/cobrancas/ajustes" className="font-semibold underline">
             Cadastrar agora
           </Link>
+        </Aviso>
+      ) : null}
+
+      {erroDoPix ? <Aviso tom="erro">{erroDoPix}</Aviso> : null}
+
+      {aberta && pixAutomaticoValendo ? (
+        <Aviso tom="boa">
+          Este Pix se confirma sozinho: quando {cobranca.cliente.nome.split(" ")[0]} pagar, a cobrança
+          vira paga aqui, sem você conferir o extrato. O dinheiro cai na sua conta do Mercado Pago.
+        </Aviso>
+      ) : aberta && temPixAutomatico && mercadoPagoConectado && !demonstracao ? (
+        <Cartao>
+          <form action={gerarPixAutomatico} className="space-y-3">
+            <input type="hidden" name="id" value={cobranca.id} />
+            <p className="text-sm leading-relaxed text-carvao-suave">
+              Gere um Pix que se confirma sozinho: a mensagem e o QR Code passam a usar esse código e,
+              quando a cliente pagar, a cobrança vira paga aqui.
+              {pixDoMes?.limite ? ` Este mês: ${pixDoMes.usados} de ${pixDoMes.limite} clientes.` : ""}
+            </p>
+            <BotaoEnviar enviando="Gerando o Pix...">Gerar Pix que se confirma sozinho</BotaoEnviar>
+          </form>
+        </Cartao>
+      ) : aberta && temPixAutomatico && !mercadoPagoConectado ? (
+        <Aviso tom="calma">
+          Quer que o Pix se confirme sozinho?{" "}
+          <Link href="/painel/cobrancas/ajustes#mercado-pago" className="font-semibold underline">
+            Conecte o seu Mercado Pago
+          </Link>{" "}
+          uma vez e pronto.
         </Aviso>
       ) : null}
 

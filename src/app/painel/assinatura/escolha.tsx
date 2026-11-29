@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { BotaoCopiar } from "@/componentes/ui/botao";
+import { BotaoEnviar } from "@/componentes/ui/botao";
 import { FormularioAvisoDePagamento } from "./formulario";
+import { pagarComPixNaHora } from "./acoes";
 import type { CodigoPlano, FamiliaDoPlano } from "@/lib/assinatura";
 
 export type OpcaoDePlano = {
@@ -31,7 +33,10 @@ export function PagamentoPix({
   planoAvisado,
   planoAtual,
   contato,
+  pixNaHora = false,
 }: {
+  /** Pix do Mercado Pago ligado: o plano libera sozinho quando o Pix cai. */
+  pixNaHora?: boolean;
   opcoes: OpcaoDePlano[];
   pixNome: string;
   /** O plano de hoje ou o do Pix avisado. Sem nenhum dos dois, nada vem marcado. */
@@ -95,6 +100,21 @@ export function PagamentoPix({
           Trocar de plano não faz você perder o que já pagou: os dias que faltam no plano de
           hoje viram crédito em dinheiro, e esse crédito vira dias a mais no plano novo.
         </p>
+      ) : null}
+
+      {escolhida && pixNaHora ? (
+        <form
+          action={pagarComPixNaHora}
+          className="rounded-2xl border border-terracota/40 bg-terracota/10 px-4 py-4"
+        >
+          <input type="hidden" name="plano" value={escolhida.codigo} />
+          <p className="font-semibold text-carvao">Quer liberar na hora?</p>
+          <p className="mt-1 mb-3 text-sm leading-relaxed text-carvao-suave">
+            Gere um Pix do {escolhida.nome} ({escolhida.valor}) que libera o plano sozinho assim que
+            você pagar. Sem esperar a gente conferir.
+          </p>
+          <BotaoEnviar enviando="Gerando o Pix...">Gerar Pix que libera na hora</BotaoEnviar>
+        </form>
       ) : null}
 
       {escolhida ? (

@@ -15,6 +15,10 @@ beforeEach(() => {
   vi.stubEnv("ANTHROPIC_API_KEY", "chave-de-teste");
   vi.stubEnv("SUPABASE_URL", "https://exemplo.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "chave-de-servico");
+  vi.stubEnv("MP_CLIENT_ID", "app-de-teste");
+  vi.stubEnv("MP_CLIENT_SECRET", "segredo-de-teste");
+  vi.stubEnv("WHATSAPP_TOKEN", "token-de-teste");
+  vi.stubEnv("WHATSAPP_NUMERO_ID", "123");
 });
 afterEach(() => {
   vi.unstubAllEnvs();

@@ -325,8 +325,19 @@ export async function remarcarHorarioNoBanco(
 
     await tx.agendamento.updateMany({
       where: { id: atual.id, usuarioId, status: "agendado" },
-      data: { inicio: entrada.inicio, servicoId: servico.id, colaboradorId },
+      data: {
+        inicio: entrada.inicio,
+        servicoId: servico.id,
+        colaboradorId,
+        // Dia ou hora novos: a confirmação antiga não vale e os lembretes saem de novo.
+        ...(atual.inicio.getTime() !== entrada.inicio.getTime()
+          ? { confirmadoEm: null, remarcarPedidoEm: null }
+          : {}),
+      },
     });
+    if (atual.inicio.getTime() !== entrada.inicio.getTime()) {
+      await tx.lembreteDeAgendamento.deleteMany({ where: { agendamentoId: atual.id, usuarioId } });
+    }
     return { ok: true as const, inicio: entrada.inicio, mudou: true };
   });
 }

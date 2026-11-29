@@ -19,6 +19,9 @@ import {
 export type Recurso =
   | "cobrar"
   | "lembretes"
+  | "pixAutomatico"
+  | "pixSemLimite"
+  | "lembreteDeHorario"
   | "pilotoSemLimite"
   | "vencimentos"
   | "documentos"
@@ -56,11 +59,35 @@ const PLANO_MINIMO: Record<Recurso, FamiliaDoPlano> = {
   lembretes: "pro",
   /** A cobrança no piloto sem o limite mensal de clientes do Pro. */
   pilotoSemLimite: "vip",
+  /**
+   * Pix que se confirma sozinho (Mercado Pago da dona): a cobrança vira paga
+   * quando a cliente paga, sem a dona conferir o extrato. No Pro, até
+   * CLIENTES_NO_PIX_AUTOMATICO_DO_PRO clientes diferentes por mês; no VIP, sem limite.
+   */
+  pixAutomatico: "pro",
+  /**
+   * Lembrete do horário pelo WhatsApp, enviado sozinho na véspera e 2 horas
+   * antes, com o link para a cliente confirmar. Cada mensagem custa alguns
+   * centavos ao Bossa (Meta), por isso começa no Pro.
+   */
+  lembreteDeHorario: "pro",
+  /** O Pix que se confirma sozinho sem o limite mensal de clientes do Pro. */
+  pixSemLimite: "vip",
   /** Equipe é de quem já tem gente trabalhando junto, inclusive "quem atende" na agenda e no link. */
   equipe: "vip",
   /** O assistente lê o financeiro e tem custo por pergunta. */
   assistente: "vip",
 };
+
+/** Quantos clientes diferentes o Pro pode cobrar com Pix automático por mês. O VIP não tem limite. */
+export const CLIENTES_NO_PIX_AUTOMATICO_DO_PRO = 30;
+
+/** O limite do Pix automático: `null` é sem limite (VIP), 0 é sem acesso. */
+export function limiteDoPixAutomatico(usuario: ComAssinatura, agora = new Date()): number | null {
+  if (!podeUsar(usuario, "pixAutomatico", agora)) return 0;
+  if (podeUsar(usuario, "pixSemLimite", agora)) return null;
+  return CLIENTES_NO_PIX_AUTOMATICO_DO_PRO;
+}
 
 /**
  * Quantos clientes diferentes o Pro pode lembrar pela cobrança no piloto num
@@ -139,6 +166,15 @@ export function linkDoPlanoQueLibera(recurso: Recurso) {
 export function recursoLigado(recurso: Recurso) {
   const temIa = Boolean(process.env.ANTHROPIC_API_KEY);
   if (recurso === "assistente") return temIa;
+  if (recurso === "pixAutomatico" || recurso === "pixSemLimite") {
+    // Cada dona conecta a própria conta; sem o aplicativo do Bossa no
+    // Mercado Pago (MP_CLIENT_ID e MP_CLIENT_SECRET), não há como conectar.
+    return Boolean(process.env.MP_CLIENT_ID && process.env.MP_CLIENT_SECRET);
+  }
+  if (recurso === "lembreteDeHorario") {
+    // O número do WhatsApp do Bossa na Meta (Cloud API).
+    return Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_NUMERO_ID);
+  }
   if (recurso === "documentos") {
     return temIa && Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
   }

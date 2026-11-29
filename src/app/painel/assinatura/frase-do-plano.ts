@@ -15,6 +15,9 @@ export const NA_FRASE_DO_PLANO: [Recurso, string][] = [
   ["sinal", "sinal no Pix"],
   ["pacotes", "pacotes de sessões"],
   ["pilotoSemLimite", "cobrança no piloto sem limite"],
+  ["lembreteDeHorario", "lembrete do horário no WhatsApp"],
+  ["pixAutomatico", "Pix que se confirma sozinho"],
+  ["pixSemLimite", "Pix que se confirma sozinho sem limite"],
   ["equipe", "equipe"],
   ["assistente", "o assistente"],
 ];

@@ -73,6 +73,11 @@ O Bossa é um SaaS brasileiro de agenda, cobrança e finanças para estúdios (s
 - O site agora publica sozinho pela Netlify a cada merge na main (o build roda `prisma migrate deploy`, então falha se o banco estiver pausado).
 - O banco pausou em 21/10, 30/10, 04/11, 06/11 e 09/11 mesmo com o keep-alive diário: consulta direta ao banco não conta como uso para o Supabase. Saída segura: plano Pro do Supabase (US$ 25/mês), decisão do dono.
 
+## Lembrete no WhatsApp e Pix automático (29/11/2026)
+- Lembrete do horário (véspera e 2h antes, link `/confirmar/[codigo]`), Pix que se confirma sozinho pelo Mercado Pago da dona (Pro até 30 clientes/mês, VIP sem limite) e Pix da assinatura que libera o plano sozinho.
+- Tudo desligado até as chaves entrarem na Netlify. Passo a passo e custos: `docs/lembrete-e-pix-automatico.md`.
+- "Lembrar no WhatsApp" manual na agenda funciona já, em todos os planos.
+
 ## Próximos passos, em ordem
 1. Banco sem pausar: decidir o plano Pro do Supabase.
 2. Depois de publicar:

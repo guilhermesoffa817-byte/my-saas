@@ -45,7 +45,14 @@ const acoes = todos.filter((arquivo) => ehUseServer(arquivo.bruto));
  * "select 1" para o banco do Supabase grátis não pausar (ver
  * .github/workflows/manter-acordado.yml). Toda outra rota passa pela porta.
  */
-const ROTAS_PUBLICAS = ["app/api/saude/route.ts"];
+const ROTAS_PUBLICAS = [
+  "app/api/saude/route.ts",
+  // O aviso do Mercado Pago: só diz qual Pix conferir, e a rota pergunta ao
+  // próprio Mercado Pago antes de dar baixa (lib/pix-automatico/operacoes.ts).
+  "app/api/pix/mercado-pago/route.ts",
+  // A rotina da Netlify a cada 15 minutos, que prova quem é pela assinatura.
+  "app/api/rotinas/lembretes/route.ts",
+];
 
 const todasAsRotasDeApi = todos.filter((arquivo) => /^app\/api\/.+\/route\.ts$/.test(arquivo.caminho));
 const rotasDeApi = todasAsRotasDeApi.filter((arquivo) => !ROTAS_PUBLICAS.includes(arquivo.caminho));
@@ -79,7 +86,7 @@ describe("as portas das ações e das rotas de API", () => {
   });
 
   it("as rotas públicas não leem sessão, conta nem dado de estúdio", () => {
-    expect(rotasPublicas.map((a) => a.caminho)).toEqual(ROTAS_PUBLICAS);
+    expect(rotasPublicas.map((a) => a.caminho).sort()).toEqual([...ROTAS_PUBLICAS].sort());
     for (const rota of rotasPublicas) {
       expect(/sessao|guardas|usuario|cookies|headers\(/i.test(rota.texto), `${rota.caminho} mexe com conta`).toBe(false);
     }

@@ -1,4 +1,5 @@
 import {
+  CLIENTES_NO_PIX_AUTOMATICO_DO_PRO,
   CLIENTES_NO_PILOTO_DO_PRO,
   LEITURAS_POR_MES,
   PERGUNTAS_POR_MES,
@@ -47,6 +48,14 @@ export const ITENS_DO_NORMAL: ItemDoPlano[] = [
 /** O que o Pro acrescenta. A tela mostra "Tudo do Normal" antes. */
 export const ITENS_DO_PRO: ItemDoPlano[] = [
   {
+    texto: "Lembrete do horário no WhatsApp da cliente, na véspera e 2 horas antes, com botão para ela confirmar",
+    recursos: ["lembreteDeHorario"],
+  },
+  {
+    texto: `Pix que se confirma sozinho: a cliente paga e a cobrança já aparece como paga, para até ${CLIENTES_NO_PIX_AUTOMATICO_DO_PRO} clientes por mês`,
+    recursos: ["pixAutomatico"],
+  },
+  {
     texto:
       "Sinal no Pix para marcar pelo link, para todos ou só para quem já faltou. Não pagou no prazo, o horário volta a ficar livre",
     recursos: ["sinal"],
@@ -79,6 +88,10 @@ export const ITENS_DO_PRO: ItemDoPlano[] = [
 
 /** O que o VIP acrescenta. A tela mostra "Tudo do Pro" antes. */
 export const ITENS_DO_VIP: ItemDoPlano[] = [
+  {
+    texto: "Pix que se confirma sozinho, sem limite de clientes",
+    recursos: ["pixSemLimite"],
+  },
   {
     texto:
       "Cobrança no piloto sem limite de clientes por mês",
