@@ -7,6 +7,8 @@ import { canaisDeContato, dadosDoResponsavel } from "@/lib/contato";
 import { emReais } from "@/lib/formato";
 import {
   CLASSIFICACOES_POR_MES,
+  ATENDIMENTOS_GRAVADOS_DO_PRO,
+  ATENDIMENTOS_GRAVADOS_DO_VIP,
   LEITURAS_POR_MES,
   PERGUNTAS_POR_MES,
   RECURSOS,
@@ -56,6 +58,7 @@ const NO_CONTRATO: Record<Recurso, string> = {
   assistente: "assistente",
   sinal: "sinal no Pix para marcar pelo link",
   pacotes: "pacotes de sessões",
+  gravarAtendimento: "gravação do atendimento com resumo por IA",
 };
 
 /** "a, b e c". */
@@ -64,18 +67,20 @@ function emLista(itens: string[]) {
   return `${itens.slice(0, -1).join(", ")} e ${itens[itens.length - 1]}`;
 }
 
-const POR_EXTENSO = ["nenhuma", "uma", "duas", "três"];
+const POR_EXTENSO = ["nenhuma", "uma", "duas", "três", "quatro"];
 
 export default function PaginaTermos() {
   const leitura = recursoLigado("documentos");
   const assistente = recursoLigado("assistente");
   // A classificação de custos usa a mesma chave da IA que o assistente.
   const classificacao = assistente;
-  const comIa = leitura || assistente || classificacao;
+  const gravacao = recursoLigado("gravarAtendimento");
+  const comIa = leitura || assistente || classificacao || gravacao;
 
   const funcoesDeIa = [
     leitura && "leitura de documentos",
     classificacao && "classificação de custos",
+    gravacao && "resumo do atendimento gravado",
     assistente && "assistente",
   ].filter((funcao): funcao is string => Boolean(funcao));
 
@@ -286,6 +291,14 @@ export default function PaginaTermos() {
               <li>
                 Classificação de custos: até {CLASSIFICACOES_POR_MES} despesas por mês.
                 As regras automáticas não contam.
+              </li>
+            ) : null}
+            {gravacao ? (
+              <li>
+                Resumo do atendimento gravado: até {ATENDIMENTOS_GRAVADOS_DO_PRO} por mês no Pro e{" "}
+                {ATENDIMENTOS_GRAVADOS_DO_VIP} no VIP. Gravar só com a autorização da cliente é
+                responsabilidade do estúdio.
+                {/* REVISAR COM ADVOGADO: responsabilidade do estúdio como controlador do dado de saúde (art. 11). */}
               </li>
             ) : null}
             {assistente ? (

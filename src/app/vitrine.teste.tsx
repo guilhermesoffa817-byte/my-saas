@@ -103,11 +103,11 @@ describe("IA desligada: nada no site, nos termos e na privacidade fala de IA", (
 });
 
 describe("IA ligada: os termos e a privacidade contam o que vai para a IA", () => {
-  it("termos têm a seção de IA, com as três funções e as franquias", () => {
+  it("termos têm a seção de IA, com as quatro funções e as franquias", () => {
     ambiente(IA);
     const lido = texto("termos");
     expect(lido).toContain("Inteligência artificial");
-    expect(lido).toContain("três funções usam IA");
+    expect(lido).toContain("quatro funções usam IA");
     expect(lido).toContain("leitura de documentos por IA");
     expect(lido).toMatch(/Assistente: até \d+ perguntas por mês/);
   });
@@ -115,16 +115,16 @@ describe("IA ligada: os termos e a privacidade contam o que vai para a IA", () =
   it("privacidade lista a Anthropic e as funções", () => {
     ambiente(IA);
     const lido = texto("privacidade");
-    expect(lido).toContain("Três funções dos planos Pro e VIP usam o Claude, da Anthropic");
+    expect(lido).toContain("Quatro funções dos planos Pro e VIP usam o Claude, da Anthropic");
     expect(lido).toContain("Anthropic: a inteligência artificial das funções descritas acima");
     expect(lido).toContain("(Clientes, Equipe, Documentos, Assistente)");
   });
 
-  it("sem o armazenamento de documentos, a leitura some e ficam duas funções", () => {
+  it("sem o armazenamento de documentos, a leitura some e ficam três funções", () => {
     ambiente(IA, { SUPABASE_URL: "", SUPABASE_SERVICE_ROLE_KEY: "" });
-    expect(texto("termos")).toContain("duas funções usam IA");
+    expect(texto("termos")).toContain("três funções usam IA");
     expect(texto("termos")).not.toMatch(/leitura de documentos/i);
-    expect(texto("privacidade")).toContain("Duas funções dos planos Pro e VIP usam o Claude");
+    expect(texto("privacidade")).toContain("Três funções dos planos Pro e VIP usam o Claude");
     expect(texto("privacidade")).not.toMatch(/Documentos enviados para leitura/);
   });
 

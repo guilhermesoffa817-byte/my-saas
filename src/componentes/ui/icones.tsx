@@ -26,6 +26,7 @@ const TRACOS: Record<string, string> = {
   /** Coração: a fidelidade. */
   coracao:
     "M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z",
+  microfone: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21m-3.5 0h7",
   mais: "M4.5 7h15m-15 5h15m-15 5h15",
   balanca:
     "M12 4v16m-5 0h10M5 7.5h14M7 7.5l-3 6a3 3 0 0 0 6 0l-3-6Zm10 0-3 6a3 3 0 0 0 6 0l-3-6Z",

@@ -44,6 +44,7 @@ export default async function PaginaClientes({
   });
 
   const ids = clientes.map((cliente) => cliente.id);
+  const podeGravar = podeUsar(usuario, "gravarAtendimento");
   const [faltas, pacotes] = await Promise.all([
     faltasPorCliente(prisma, usuario.id, ids),
     podeUsar(usuario, "pacotes") ? pacotesComSaldo(prisma, usuario.id, { clienteIds: ids }) : Promise.resolve([]),
@@ -178,6 +179,12 @@ export default async function PaginaClientes({
                   >
                     Cobrar
                   </Link>
+
+                  {podeGravar ? (
+                    <Link href={`/painel/atendimentos?cliente=${cliente.id}`} className="botao-suave">
+                      Gravar atendimento
+                    </Link>
+                  ) : null}
 
                   {/*
                     Quem pede para não receber aviso sai da lista "Para lembrar

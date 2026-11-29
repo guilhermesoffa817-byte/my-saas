@@ -14,6 +14,7 @@ export const NA_FRASE_DO_PLANO: [Recurso, string][] = [
   ["lembretes", "cobrança no piloto"],
   ["sinal", "sinal no Pix"],
   ["pacotes", "pacotes de sessões"],
+  ["gravarAtendimento", "gravar o atendimento"],
   ["pilotoSemLimite", "cobrança no piloto sem limite"],
   ["lembreteDeHorario", "lembrete do horário no WhatsApp"],
   ["pixAutomatico", "Pix que se confirma sozinho"],
