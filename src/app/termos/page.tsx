@@ -50,6 +50,8 @@ const NO_CONTRATO: Record<Recurso, string> = {
   equipe: "equipe",
   custos: "custos",
   assistente: "assistente",
+  sinal: "sinal no Pix para marcar pelo link",
+  pacotes: "pacotes de sessões",
 };
 
 /** "a, b e c". */

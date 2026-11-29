@@ -33,10 +33,27 @@ export const ITENS_DO_NORMAL: ItemDoPlano[] = [
     texto: "Finanças: o que entrou, o que saiu, o resumo do mês e o imposto estimado",
     recursos: ["financas"],
   },
+  { texto: "Controle de faltas: quem faltou, quantas vezes e quanto você perdeu no mês", recursos: [] },
+  { texto: "Comanda: produto vendido e serviço extra somam no atendimento", recursos: [] },
+  {
+    texto: "Clientes sumidos e aniversariantes, com a mensagem pronta para mandar no WhatsApp",
+    recursos: [],
+  },
+  { texto: "Pedido de avaliação no Google depois do atendimento, com um toque", recursos: [] },
+  { texto: "Bossa na tela do celular, como um aplicativo, sem baixar da loja", recursos: [] },
 ];
 
 /** O que o Pro acrescenta. A tela mostra "Tudo do Normal" antes. */
 export const ITENS_DO_PRO: ItemDoPlano[] = [
+  {
+    texto:
+      "Sinal no Pix para marcar pelo link, para todos ou só para quem já faltou. Não pagou no prazo, o horário volta a ficar livre",
+    recursos: ["sinal"],
+  },
+  {
+    texto: "Pacotes de sessões (10 escovas, 5 drenagens), vendidos com Pix e com o saldo de cada cliente",
+    recursos: ["pacotes"],
+  },
   {
     texto: `Foto do contrato, do recibo ou da conta lida pela IA, até ${LEITURAS_POR_MES} por mês, e você confere antes de salvar`,
     recursos: ["documentos"],

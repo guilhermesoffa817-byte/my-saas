@@ -66,7 +66,13 @@ export async function horarioOcupado(
 export const HORARIO_JA_OCUPADO =
   "Esse horário já foi ocupado por outro atendimento depois do cancelamento. Marque o cliente em outro horário.";
 
-export const STATUS_DO_HORARIO = ["agendado", "concluido", "cancelado"] as const;
+/**
+ * "faltou" é o cliente que não apareceu nem avisou. Não é dinheiro (o
+ * faturamento soma só o concluído) e continua ocupando o lugar na agenda,
+ * porque o horário já passou. Com sinal pago, a falta transforma o sinal em
+ * entrada: o "sinal retido".
+ */
+export const STATUS_DO_HORARIO = ["agendado", "concluido", "cancelado", "faltou"] as const;
 export type StatusDoHorario = (typeof STATUS_DO_HORARIO)[number];
 
 export type ResultadoNaAgenda =
@@ -86,6 +92,8 @@ export async function mudarStatusDoHorario(
         status: true,
         inicio: true,
         colaboradorId: true,
+        sinalRetidoLancamentoId: true,
+        cliente: { select: { nome: true } },
         servico: { select: { duracaoMin: true } },
       },
     });
@@ -109,18 +117,71 @@ export async function mudarStatusDoHorario(
       }
     }
 
+    if (agendamento.status === entrada.status) {
+      return { resultado: "feito" as const, inicio: agendamento.inicio };
+    }
+
+    // O sinal pago vira entrada quando o cliente falta, e sai quando a falta é desfeita.
+    const sinalPago =
+      entrada.status === "faltou"
+        ? await tx.cobranca.aggregate({
+            where: { agendamentoId: agendamento.id, usuarioId, tipo: "sinal", situacao: "paga" },
+            _sum: { valorCentavos: true },
+          })
+        : null;
+    const reterSinal = (sinalPago?._sum.valorCentavos ?? 0) > 0;
+    const devolverRetido = agendamento.status === "faltou" && Boolean(agendamento.sinalRetidoLancamentoId);
+
     const mexeEmDinheiro =
-      agendamento.status !== entrada.status &&
-      (agendamento.status === "concluido" || entrada.status === "concluido");
+      agendamento.status === "concluido" ||
+      entrada.status === "concluido" ||
+      reterSinal ||
+      devolverRetido;
     if (mexeEmDinheiro) {
       const fechado = await conferirMesesAbertos(tx, usuarioId, [mesDoInstante(agendamento.inicio)]);
       if (fechado) return { erro: fechado.erro, inicio: agendamento.inicio, motivo: "mes_fechado" as const };
     }
 
+    let sinalRetidoLancamentoId: string | null | undefined = undefined;
+    if (devolverRetido) {
+      await tx.lancamento.deleteMany({
+        where: { id: agendamento.sinalRetidoLancamentoId!, usuarioId },
+      });
+      sinalRetidoLancamentoId = null;
+    }
+    if (reterSinal) {
+      const lancamento = await tx.lancamento.create({
+        data: {
+          usuarioId,
+          tipo: "entrada",
+          descricao: `Sinal retido: ${agendamento.cliente.nome} faltou`,
+          categoria: "Sinal retido",
+          valorCentavos: sinalPago!._sum.valorCentavos!,
+          data: agendamento.inicio,
+        },
+        select: { id: true },
+      });
+      sinalRetidoLancamentoId = lancamento.id;
+    }
+
     await tx.agendamento.updateMany({
       where: { id: agendamento.id, usuarioId },
-      data: { status: entrada.status },
+      data: {
+        status: entrada.status,
+        ...(sinalRetidoLancamentoId !== undefined ? { sinalRetidoLancamentoId } : {}),
+      },
     });
+
+    /*
+      Sinal ainda não pago de um horário que não vai acontecer não tem mais por
+      que ser cobrado: cancelado ou faltou, ele sai da lista de quem cobrar.
+    */
+    if (entrada.status === "cancelado" || entrada.status === "faltou") {
+      await tx.cobranca.updateMany({
+        where: { agendamentoId: agendamento.id, usuarioId, tipo: "sinal", situacao: "aberta" },
+        data: { situacao: "cancelada" },
+      });
+    }
 
     /*
       Cancelar o horário não cancela a cobrança por conta própria: o atendimento
@@ -129,7 +190,7 @@ export async function mudarStatusDoHorario(
     */
     if (entrada.status === "cancelado" && entrada.cancelarCobranca) {
       await tx.cobranca.updateMany({
-        where: { agendamentoId: agendamento.id, usuarioId, situacao: "aberta" },
+        where: { agendamentoId: agendamento.id, usuarioId, situacao: "aberta", tipo: { not: "sinal" } },
         data: { situacao: "cancelada" },
       });
     }
@@ -146,13 +207,17 @@ export async function apagarHorario(
   return db.$transaction(async (tx) => {
     const agendamento = await tx.agendamento.findFirst({
       where: { id, usuarioId },
-      select: { id: true, status: true, inicio: true },
+      select: { id: true, status: true, inicio: true, sinalRetidoLancamentoId: true },
     });
     if (!agendamento) return { resultado: "nao_encontrado" as const };
 
-    if (agendamento.status === "concluido") {
+    if (agendamento.status === "concluido" || agendamento.sinalRetidoLancamentoId) {
       const fechado = await conferirMesesAbertos(tx, usuarioId, [mesDoInstante(agendamento.inicio)]);
       if (fechado) return { erro: fechado.erro, inicio: agendamento.inicio, motivo: "mes_fechado" as const };
+    }
+    // O sinal retido nasceu da falta: apagar o horário apaga a entrada junto.
+    if (agendamento.sinalRetidoLancamentoId) {
+      await tx.lancamento.deleteMany({ where: { id: agendamento.sinalRetidoLancamentoId, usuarioId } });
     }
 
     await tx.agendamento.deleteMany({ where: { id: agendamento.id, usuarioId } });
@@ -203,7 +268,11 @@ export async function remarcarHorarioNoBanco(
         inicio: true,
         servicoId: true,
         colaboradorId: true,
-        cobrancas: { where: { situacao: { not: "cancelada" } }, select: { valorCentavos: true } },
+        pacoteDoClienteId: true,
+        cobrancas: {
+          where: { situacao: { not: "cancelada" }, tipo: { not: "sinal" } },
+          select: { valorCentavos: true },
+        },
       },
     });
     if (!atual) return { erro: "Não encontramos esse horário na sua agenda." };
@@ -213,6 +282,9 @@ export async function remarcarHorarioNoBanco(
     if (atual.status === "cancelado") {
       return { erro: "Esse horário foi cancelado. Volte para agendado antes de remarcar." };
     }
+    if (atual.status === "faltou") {
+      return { erro: "Esse cliente faltou. Volte para agendado antes de remarcar, ou marque um horário novo." };
+    }
 
     const servico = await tx.servico.findFirst({
       where: { id: entrada.servicoId, usuarioId },
@@ -220,6 +292,9 @@ export async function remarcarHorarioNoBanco(
     });
     if (!servico) return { erro: "Não encontramos esse serviço na sua lista." };
 
+    if (servico.id !== atual.servicoId && atual.pacoteDoClienteId) {
+      return { erro: "Esse horário usa uma sessão de pacote. Tire do pacote antes de trocar o serviço." };
+    }
     if (servico.id !== atual.servicoId && atual.cobrancas.length > 0) {
       return {
         erro: `Esse horário já tem cobrança de ${emReais(atual.cobrancas[0].valorCentavos)}. Para trocar o serviço, cancele a cobrança antes; o dia e a hora podem mudar à vontade.`,

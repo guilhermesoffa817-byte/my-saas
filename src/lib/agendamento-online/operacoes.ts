@@ -26,6 +26,8 @@ import {
   somarDias,
 } from "@/lib/formato";
 import { linkDoWhatsApp, telefoneParaWhatsApp } from "@/lib/telefone";
+import { montarPix } from "@/lib/pix";
+import { liberarSinaisVencidos, pedeSinal, valorDoSinal } from "@/lib/sinal";
 import {
   diasDaJanela,
   escolherQuemAtende,
@@ -96,6 +98,11 @@ export type AgendaPublica = {
   pessoas: Pessoa[];
   /** Mostra o passo "com quem": só com equipe, opção ligada e mais de uma pessoa. */
   escolhe: boolean;
+  /**
+   * Sinal no Pix (plano Pro, com chave Pix cadastrada). Null: sem sinal.
+   * "faltosos" pede só de quem já faltou; a página avisa só depois de confirmar.
+   */
+  sinal: { percentual: number; paraQuem: string; prazoHoras: number } | null;
 };
 
 export type SituacaoDaPagina =
@@ -130,6 +137,9 @@ export async function carregarAgendaPublica(
       diasAFrente: true,
       escolherQuemAtende: true,
       donaAtende: true,
+      sinalPercentual: true,
+      sinalParaQuem: true,
+      sinalPrazoHoras: true,
       usuario: {
         select: {
           id: true,
@@ -138,6 +148,8 @@ export async function carregarAgendaPublica(
           nomeNegocio: true,
           endereco: true,
           telefone: true,
+          pixChave: true,
+          pixCidade: true,
           assinatura: { select: { status: true, plano: true, validaAte: true } },
         },
       },
@@ -223,6 +235,17 @@ export async function carregarAgendaPublica(
       servicos,
       pessoas: quemAtende,
       escolhe: comEquipe && quemAtende.length > 1,
+      sinal:
+        config.sinalPercentual > 0 &&
+        usuario.pixChave &&
+        usuario.pixCidade &&
+        podeUsar({ assinatura: usuario.assinatura }, "sinal", agora)
+          ? {
+              percentual: config.sinalPercentual,
+              paraQuem: config.sinalParaQuem,
+              prazoHoras: config.sinalPrazoHoras,
+            }
+          : null,
     },
   };
 }
@@ -371,6 +394,13 @@ export type ResumoDoAgendamento = {
   endereco: string | null;
   whatsappDoEstudio: string | null;
   primeiroNome: string;
+  /** O sinal a pagar no Pix para garantir o horário. Null: sem sinal. */
+  sinal: {
+    valorCentavos: number;
+    codigoPix: string;
+    /** Zero: o horário não é cancelado sozinho. */
+    prazoHoras: number;
+  } | null;
 };
 
 export type RespostaDoAgendamento =
@@ -487,6 +517,8 @@ export async function agendarPeloLink(
   const gravado = await db.$transaction(
     async (tx) => {
       await travarAgendaDoEstudio(tx, agenda.usuarioId);
+      // Horário com sinal vencido volta a ficar livre antes da conta.
+      await liberarSinaisVencidos(tx, agenda.usuarioId, agora);
 
       // A conta é refeita aqui dentro, já com a trava: a lista que a página
       // mostrou pode ter ficado velha enquanto a pessoa digitava o nome.
@@ -496,7 +528,7 @@ export async function agendarPeloLink(
 
       const cliente = await clientePeloTelefone(tx, agenda.usuarioId, telefone, nome);
 
-      await tx.agendamento.create({
+      const criado = await tx.agendamento.create({
         data: {
           usuarioId: agenda.usuarioId,
           clienteId: cliente.id,
@@ -517,7 +549,14 @@ export async function agendarPeloLink(
         data: { sucesso: true },
       });
 
-      return { quem: livre.quem };
+      const sinal = await criarSinal(tx, agenda, {
+        agendamentoId: criado.id,
+        clienteId: cliente.id,
+        precoCentavos: servico.precoCentavos,
+        agora,
+      });
+
+      return { quem: livre.quem, sinal };
     },
     { maxWait: 10_000, timeout: 15_000 },
   ).catch((erro: unknown) => {
@@ -554,8 +593,58 @@ export async function agendarPeloLink(
           )
         : null,
       primeiroNome: primeiroNome(nome),
+      sinal: gravado.sinal,
     },
   };
+}
+
+/**
+ * Cria a cobrança do sinal, quando a regra da dona pede, e devolve o código
+ * Pix para a cliente pagar na hora. Sem código Pix válido não há sinal: o
+ * horário fica marcado como sempre foi, sem travar a cliente.
+ */
+async function criarSinal(
+  tx: Leitor,
+  agenda: AgendaPublica,
+  entrada: { agendamentoId: string; clienteId: string; precoCentavos: number; agora: Date },
+): Promise<ResumoDoAgendamento["sinal"]> {
+  if (!agenda.sinal) return null;
+  const valorCentavos = valorDoSinal(entrada.precoCentavos, agenda.sinal.percentual);
+  if (valorCentavos === 0) return null;
+
+  if (agenda.sinal.paraQuem === "faltosos") {
+    const faltas = await tx.agendamento.count({
+      where: { usuarioId: agenda.usuarioId, clienteId: entrada.clienteId, status: "faltou" },
+    });
+    if (!pedeSinal(agenda.sinal.paraQuem, faltas)) return null;
+  }
+
+  const estudio = await tx.usuario.findUnique({
+    where: { id: agenda.usuarioId },
+    select: { pixChave: true, pixCidade: true, nomeNegocio: true },
+  });
+  if (!estudio?.pixChave || !estudio.pixCidade) return null;
+  const pix = montarPix({
+    chave: estudio.pixChave,
+    nome: estudio.nomeNegocio,
+    cidade: estudio.pixCidade,
+    valorCentavos,
+    identificador: "SINAL",
+  });
+  if (!pix.certo) return null;
+
+  await tx.cobranca.create({
+    data: {
+      usuarioId: agenda.usuarioId,
+      clienteId: entrada.clienteId,
+      agendamentoId: entrada.agendamentoId,
+      valorCentavos,
+      vencimento: hojeNoEstudio(entrada.agora),
+      tipo: "sinal",
+      descricao: "Sinal para garantir o horário",
+    },
+  });
+  return { valorCentavos, codigoPix: pix.codigo, prazoHoras: agenda.sinal.prazoHoras };
 }
 
 /**
