@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { exigirEscrita } from "@/lib/guardas";
 import { podeUsar } from "@/lib/recursos";
+import { pilotoDoMes } from "@/lib/piloto-do-mes";
 import { deDataPura, hojeNoEstudio, paraCentavos, paraDataPura } from "@/lib/formato";
 import { FORMAS_DE_PAGAMENTO, receberCobranca } from "@/lib/cobranca-operacoes";
 import { chaveParaGuardar, chavePorExtenso, ehTipoDeChave, lerChavePix } from "@/lib/pix";
@@ -126,11 +127,16 @@ export async function registrarLembrete(dados: FormData) {
     where: { id, usuarioId: usuario.id, situacao: "aberta" },
     select: {
       id: true,
+      clienteId: true,
       vencimento: true,
       lembretes: { select: { momento: true } },
     },
   });
   if (!cobranca) return;
+
+  // No Pro, a cobrança no piloto tem limite de clientes por mês.
+  const piloto = await pilotoDoMes(prisma, usuario);
+  if (!piloto.podeLembrar(cobranca.clienteId)) return;
 
   const preferencias: PreferenciaDeLembrete = {
     antes: usuario.lembreteAntes,

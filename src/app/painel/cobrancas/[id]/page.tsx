@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { exigirLeituraDoRecurso } from "@/lib/guardas";
 import { podeUsar } from "@/lib/recursos";
+import { pilotoDoMes } from "@/lib/piloto-do-mes";
 import { Cartao, Secao, TituloDaTela } from "@/componentes/ui/cartao";
 import { Aviso, Etiqueta, ROTULO_DA_COBRANCA, TOM_DA_COBRANCA } from "@/componentes/ui/etiqueta";
 import { BotaoConfirmar, BotaoCopiar } from "@/componentes/ui/botao";
@@ -115,7 +116,9 @@ export default async function PaginaDaCobranca({
     jaEnviados: cobranca.lembretes.map((item) => item.momento as CodigoDoMomento),
   });
 
+  const piloto = await pilotoDoMes(prisma, usuario);
   const temLembretes = podeUsar(usuario, "lembretes");
+  const cabeNoPiloto = piloto.podeLembrar(cobranca.cliente.id);
   const tomSugerido: Tom = escolha?.momento.tomSugerido ?? tomDoPrazo(cobranca.vencimento, hoje);
 
   const telefone = telefoneParaWhatsApp(cobranca.cliente.telefone);
@@ -172,12 +175,14 @@ export default async function PaginaDaCobranca({
               linkBase={linkBase}
               cobrancaId={cobranca.id}
               demonstracao={demonstracao}
-              podeLembrar={temLembretes && !cobranca.cliente.semLembretes && escolha !== null}
+              podeLembrar={temLembretes && cabeNoPiloto && !cobranca.cliente.semLembretes && escolha !== null}
               avisoDoLembrete={
                 cobranca.cliente.semLembretes
                   ? "Esse cliente pediu para não receber lembrete, então o Bossa não vai sugerir outro aviso."
                   : !temLembretes
-                    ? "Guardar o histórico de lembretes faz parte do plano VIP. A mensagem você manda do mesmo jeito."
+                    ? "Guardar o histórico de lembretes vem a partir do plano Pro. A mensagem você manda do mesmo jeito."
+                    : !cabeNoPiloto
+                      ? `Você já lembrou ${piloto.limite} clientes este mês, o limite do Pro. A mensagem você manda do mesmo jeito; o VIP não tem limite.`
                     : "Nenhum lembrete pendente para hoje. O envio não precisa ser registrado."
               }
             />
