@@ -11,7 +11,10 @@ export const NA_FRASE_DO_PLANO: [Recurso, string][] = [
   ["vencimentos", "contas a pagar"],
   ["custos", "custos"],
   ["relatorio", "relatório para o contador"],
+  ["lembreteDeHorario", "lembrete do horário no WhatsApp"],
+  ["pixAutomatico", "Pix que se confirma sozinho"],
   ["lembretes", "lembretes de cobrança"],
+  ["pixSemLimite", "Pix que se confirma sozinho sem limite"],
   ["equipe", "equipe"],
   ["assistente", "o assistente"],
 ];

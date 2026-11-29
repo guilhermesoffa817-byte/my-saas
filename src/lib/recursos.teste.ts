@@ -4,6 +4,8 @@ import {
   PERGUNTAS_POR_MES,
   RECURSOS,
   limiteDeIa,
+  limiteDoPixAutomatico,
+  CLIENTES_NO_PIX_AUTOMATICO_DO_PRO,
   podeUsar,
   recursosLiberados,
   recursosLigados,
@@ -15,6 +17,10 @@ beforeEach(() => {
   vi.stubEnv("ANTHROPIC_API_KEY", "chave-de-teste");
   vi.stubEnv("SUPABASE_URL", "https://exemplo.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "chave-de-servico");
+  vi.stubEnv("MP_CLIENT_ID", "app-de-teste");
+  vi.stubEnv("MP_CLIENT_SECRET", "segredo-de-teste");
+  vi.stubEnv("WHATSAPP_TOKEN", "token-de-teste");
+  vi.stubEnv("WHATSAPP_NUMERO_ID", "123");
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -29,8 +35,8 @@ const comPlano = (plano: string, status = "ativa", validaAte = futuro) => ({
 });
 
 const DO_NORMAL = ["cobrar", "financas"] as const;
-const DO_PRO = ["documentos", "vencimentos", "custos", "relatorio"] as const;
-const DO_VIP = ["lembretes", "equipe", "assistente"] as const;
+const DO_PRO = ["documentos", "vencimentos", "custos", "relatorio", "pixAutomatico", "lembreteDeHorario"] as const;
+const DO_VIP = ["lembretes", "pixSemLimite", "equipe", "assistente"] as const;
 
 describe("liberação por plano", () => {
   it("dá cobrança pelo WhatsApp e Finanças a todos os planos", () => {
@@ -122,5 +128,21 @@ describe("recurso desligado no servidor não é liberado para ninguém", () => {
   it("com a chave da IA, o VIP volta a ver o assistente", () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "chave-de-teste");
     expect(podeUsar(vipEmDia, "assistente")).toBe(true);
+  });
+});
+
+describe("Pix que se confirma sozinho e lembrete do horário", () => {
+  it("Normal não tem, Pro tem 30 clientes por mês e VIP não tem limite", () => {
+    expect(limiteDoPixAutomatico(comPlano("mensal"), AGORA)).toBe(0);
+    expect(limiteDoPixAutomatico(comPlano("pro_mensal"), AGORA)).toBe(CLIENTES_NO_PIX_AUTOMATICO_DO_PRO);
+    expect(CLIENTES_NO_PIX_AUTOMATICO_DO_PRO).toBe(30);
+    expect(limiteDoPixAutomatico(comPlano("vip_anual"), AGORA)).toBeNull();
+  });
+
+  it("ficam desligados enquanto as chaves do Mercado Pago e do WhatsApp não existem", () => {
+    vi.stubEnv("MP_CLIENT_SECRET", "");
+    vi.stubEnv("WHATSAPP_TOKEN", "");
+    expect(podeUsar(comPlano("vip_mensal"), "pixAutomatico", AGORA)).toBe(false);
+    expect(podeUsar(comPlano("vip_mensal"), "lembreteDeHorario", AGORA)).toBe(false);
   });
 });

@@ -1,4 +1,5 @@
 import {
+  CLIENTES_NO_PIX_AUTOMATICO_DO_PRO,
   LEITURAS_POR_MES,
   PERGUNTAS_POR_MES,
   recursoLigado,
@@ -38,6 +39,14 @@ export const ITENS_DO_NORMAL: ItemDoPlano[] = [
 /** O que o Pro acrescenta. A tela mostra "Tudo do Normal" antes. */
 export const ITENS_DO_PRO: ItemDoPlano[] = [
   {
+    texto: "Lembrete do horário no WhatsApp da cliente, na véspera e 2 horas antes, com botão para ela confirmar",
+    recursos: ["lembreteDeHorario"],
+  },
+  {
+    texto: `Pix que se confirma sozinho: a cliente paga e a cobrança já aparece como paga, para até ${CLIENTES_NO_PIX_AUTOMATICO_DO_PRO} clientes por mês`,
+    recursos: ["pixAutomatico"],
+  },
+  {
     texto: `Foto do contrato, do recibo ou da conta lida pela IA, até ${LEITURAS_POR_MES} por mês, e você confere antes de salvar`,
     recursos: ["documentos"],
   },
@@ -57,6 +66,10 @@ export const ITENS_DO_PRO: ItemDoPlano[] = [
 
 /** O que o VIP acrescenta. A tela mostra "Tudo do Pro" antes. */
 export const ITENS_DO_VIP: ItemDoPlano[] = [
+  {
+    texto: "Pix que se confirma sozinho, sem limite de clientes",
+    recursos: ["pixSemLimite"],
+  },
   {
     texto:
       "Cobrança no piloto: todo dia o Bossa mostra quem cobrar (antes, no dia e depois do vencimento), com a mensagem e o Pix prontos para mandar",

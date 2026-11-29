@@ -69,6 +69,9 @@ export default async function PaginaAgenda({
         servicoId: true,
         precoCentavos: true,
         colaboradorId: true,
+        confirmadoEm: true,
+        remarcarPedidoEm: true,
+        lembretes: { select: { momento: true, situacao: true } },
         cliente: { select: { nome: true, telefone: true } },
         servico: { select: { nome: true, precoCentavos: true, duracaoMin: true } },
         /* Para saber se o horário já foi cobrado e se a cobrança está de pé. */
@@ -268,7 +271,29 @@ export default async function PaginaAgenda({
                           : "Agendado"}
                     </Etiqueta>
 
+                    {item.status === "agendado" && item.remarcarPedidoEm ? (
+                      <Etiqueta tom="atencao">Pediu para remarcar</Etiqueta>
+                    ) : item.status === "agendado" && item.confirmadoEm ? (
+                      <Etiqueta tom="boa">Cliente confirmou</Etiqueta>
+                    ) : item.status === "agendado" && item.lembretes.some((l) => l.situacao === "enviado") ? (
+                      <span className="text-xs text-carvao-suave">Lembrete enviado no WhatsApp</span>
+                    ) : null}
+
                     <div className="flex flex-wrap items-start justify-end gap-2">
+                      {/*
+                        Lembrete feito à mão, com o link para a cliente confirmar.
+                        Some quando ela já respondeu ou o horário passou.
+                      */}
+                      {item.status === "agendado" &&
+                      item.inicio.getTime() > agora.getTime() &&
+                      !item.confirmadoEm &&
+                      !item.remarcarPedidoEm ? (
+                        // <a>, e não <Link>: a rota abre o WhatsApp.
+                        <a href={`/painel/agenda/lembrar/${item.id}`} className="botao-suave">
+                          Lembrar no WhatsApp
+                        </a>
+                      ) : null}
+
                       {/* Concluir só o que está agendado: cancelado volta para agendado antes. */}
                       {item.status === "agendado" ? (
                         <form action={mudarStatus}>

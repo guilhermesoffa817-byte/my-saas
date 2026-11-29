@@ -34,6 +34,10 @@ import {
   emReais,
 } from "@/lib/formato";
 import { PagamentoPix, type OpcaoDePlano } from "./escolha";
+import { redirect } from "next/navigation";
+import { BotaoCopiar, BotaoEnviar } from "@/componentes/ui/botao";
+import { conferirPixDaAssinatura, pixDaAssinaturaLigado } from "@/lib/pix-automatico/operacoes";
+import { conferirPixNaHora } from "./acoes";
 
 export const metadata = { title: "Assinatura" };
 export const dynamic = "force-dynamic";
@@ -63,6 +67,9 @@ export default async function PaginaAssinatura({
     vip?: string;
     completo?: string;
     demonstracao?: string;
+    pixErro?: string;
+    liberado?: string;
+    aindaNao?: string;
   }>;
 }) {
   const busca = await searchParams;
@@ -89,6 +96,20 @@ export default async function PaginaAssinatura({
 
   // Só existe um aviso esperando por conta (o banco garante).
   const pendente = pagamentos.find((pagamento) => pagamento.status === "aguardando") ?? null;
+
+  /*
+    Pix que libera na hora (Mercado Pago do Bossa): se já foi pago e o aviso
+    do Mercado Pago ainda não chegou, abrir esta tela confere e libera.
+  */
+  const pixNaHoraLigado = pixDaAssinaturaLigado();
+  const pixNaHora =
+    pixNaHoraLigado && pendente?.pixCopiaECola && pendente.pixExpiraEm && pendente.pixExpiraEm.getTime() > agora.getTime()
+      ? { copiaECola: pendente.pixCopiaECola, valor: emReais(pendente.valorCentavos), plano: planoPorCodigo(pendente.plano).nome }
+      : null;
+  if (pixNaHoraLigado && pendente?.mpPagamentoId && !busca.liberado) {
+    const conferido = await conferirPixDaAssinatura(prisma, pendente.id, null);
+    if (conferido === "confirmado") redirect("/painel/assinatura?liberado=1");
+  }
   const planoDoPendente = pendente ? planoPorCodigo(pendente.plano) : null;
   // O último Pix foi marcado como não localizado e nada foi avisado depois.
   const recusado = !pendente && pagamentos[0]?.status === "recusado" ? pagamentos[0] : null;
@@ -224,6 +245,46 @@ export default async function PaginaAssinatura({
             <p className="mt-1 text-sm leading-relaxed text-carvao-suave">{fraseDoPlano}</p>
           ) : null}
         </div>
+      ) : null}
+
+      {busca.liberado ? (
+        <Aviso tom="boa">Pix recebido e plano liberado. Obrigado por assinar o Bossa!</Aviso>
+      ) : null}
+      {busca.pixErro ? <Aviso tom="erro">{busca.pixErro}</Aviso> : null}
+
+      {pixNaHora ? (
+        <section id="pix-na-hora" className="cartao space-y-4">
+          <h2 className="font-display text-xl font-semibold text-carvao">
+            Seu Pix que libera na hora
+          </h2>
+          <p className="text-sm leading-relaxed text-carvao-suave">
+            {pixNaHora.plano} · {pixNaHora.valor}. Pague pelo app do seu banco: assim que o Pix cair, o
+            plano libera sozinho.
+          </p>
+          <div className="grid gap-5 sm:grid-cols-[auto_1fr] sm:items-start">
+            <div
+              className="mx-auto w-40 rounded-2xl border border-areia-escura bg-white p-3 [&>svg]:h-full [&>svg]:w-full"
+              /* O SVG vem do gerador de QR Code do próprio projeto, não da rede. */
+              dangerouslySetInnerHTML={{ __html: await qrCodeSvg(pixNaHora.copiaECola) }}
+            />
+            <div className="space-y-3">
+              <p className="font-mono text-xs leading-relaxed break-all text-carvao-suave select-all">
+                {pixNaHora.copiaECola}
+              </p>
+              <BotaoCopiar texto={pixNaHora.copiaECola} rotulo="Copiar código Pix" />
+              <form action={conferirPixNaHora}>
+                <BotaoEnviar variante="suave" enviando="Conferindo...">
+                  Já paguei, conferir agora
+                </BotaoEnviar>
+              </form>
+              {busca.aindaNao ? (
+                <p className="text-sm text-carvao-suave">
+                  Ainda não apareceu. Às vezes o banco leva um minutinho: tente de novo já já.
+                </p>
+              ) : null}
+            </div>
+          </div>
+        </section>
       ) : null}
 
       {recusado ? (
@@ -390,6 +451,7 @@ export default async function PaginaAssinatura({
                 planoAvisado={planoDoPendente?.codigo ?? null}
                 planoAtual={vigente ? { nome: vigente.nome, familia: vigente.familia } : null}
                 contato={temContato ? <LinksDeContato /> : null}
+                pixNaHora={pixNaHoraLigado}
               />
             </div>
           ) : (
