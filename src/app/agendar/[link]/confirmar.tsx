@@ -48,6 +48,7 @@ export function ConfirmarHorario({
   dia,
   hora,
   nomeNegocio,
+  sinalPercentual,
   voltarParaHorarios,
 }: {
   link: string;
@@ -56,6 +57,8 @@ export function ConfirmarHorario({
   dia: string;
   hora: string;
   nomeNegocio: string;
+  /** Percentual do sinal avisado antes de confirmar (só quando vale para todos). */
+  sinalPercentual: number | null;
   voltarParaHorarios: string;
 }) {
   const aoMarcar = useContext(MarcouContexto);
@@ -87,6 +90,13 @@ export function ConfirmarHorario({
       </div>
 
       <CamposDaCliente nomeNegocio={nomeNegocio} />
+
+      {sinalPercentual ? (
+        <Aviso tom="calma">
+          Para garantir o horário, o estúdio pede um sinal de {sinalPercentual}% no Pix. O código
+          aparece assim que você confirmar.
+        </Aviso>
+      ) : null}
 
       {estado && "erro" in estado ? (
         <div className="space-y-2">
@@ -227,8 +237,10 @@ function HorarioMarcado({ resumo, link }: { resumo: ResumoDoAgendamento; link: s
         {resumo.endereco ? <Linha rotulo="Endereço">{resumo.endereco}</Linha> : null}
       </dl>
 
+      {resumo.sinal ? <PagarSinal resumo={resumo} sinal={resumo.sinal} /> : null}
+
       <div className="flex flex-col gap-2 sm:flex-row">
-        {resumo.whatsappDoEstudio ? (
+        {resumo.whatsappDoEstudio && !resumo.sinal ? (
           <a
             href={resumo.whatsappDoEstudio}
             target="_blank"
@@ -245,6 +257,78 @@ function HorarioMarcado({ resumo, link }: { resumo: ResumoDoAgendamento; link: s
       <p className="text-xs leading-relaxed text-carvao-suave">
         Precisa mudar ou desmarcar? Fale direto com o estúdio.
       </p>
+    </div>
+  );
+}
+
+function PagarSinal({
+  resumo,
+  sinal,
+}: {
+  resumo: ResumoDoAgendamento;
+  sinal: NonNullable<ResumoDoAgendamento["sinal"]>;
+}) {
+  const [copiado, setCopiado] = useState(false);
+  const [falhou, setFalhou] = useState(false);
+
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(sinal.codigoPix);
+      setCopiado(true);
+      setFalhou(false);
+      window.setTimeout(() => setCopiado(false), 3000);
+    } catch {
+      setFalhou(true);
+    }
+  }
+
+  // O resumo traz o link pronto do WhatsApp; troca o texto pela mensagem do sinal.
+  const whatsapp = resumo.whatsappDoEstudio
+    ? (() => {
+        try {
+          const url = new URL(resumo.whatsappDoEstudio);
+          url.searchParams.set("text", `Paguei o sinal de ${emReais(sinal.valorCentavos)}`);
+          return url.toString();
+        } catch {
+          return resumo.whatsappDoEstudio;
+        }
+      })()
+    : null;
+
+  return (
+    <div className="space-y-3 rounded-2xl border border-terracota/30 bg-rose px-4 py-4">
+      <h3 className="font-display text-base font-semibold text-carvao">
+        Falta o sinal de {emReais(sinal.valorCentavos)}
+      </h3>
+      <p className="text-sm leading-relaxed text-carvao">
+        {sinal.prazoHoras > 0
+          ? `Pague em até ${sinal.prazoHoras} ${sinal.prazoHoras === 1 ? "hora" : "horas"}, senão o horário volta a ficar livre.`
+          : "Pague o sinal para garantir o seu horário."}
+      </p>
+      <p className="text-xs font-semibold text-carvao-suave">Pix copia e cola</p>
+      <p className="rounded-xl bg-superficie px-3 py-2 font-mono text-xs leading-relaxed break-all text-carvao select-all">
+        {sinal.codigoPix}
+      </p>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <button type="button" onClick={copiar} className="botao w-full sm:w-auto">
+          {copiado ? "Código copiado" : "Copiar código Pix"}
+        </button>
+        {whatsapp ? (
+          <a
+            href={whatsapp}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="botao-suave w-full sm:w-auto"
+          >
+            Já paguei, avisar no WhatsApp
+          </a>
+        ) : null}
+      </div>
+      {falhou ? (
+        <p className="text-xs text-carvao-suave">
+          Não deu para copiar sozinho. Toque no código, segure e escolha copiar.
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -53,6 +53,7 @@ export function analisarAgenda(horarios: HorarioDaAgenda[], periodo: Periodo) {
   const faixas = FAIXAS.map(() => 0);
   let concluidos = 0;
   let cancelados = 0;
+  let faltas = 0;
   let semConclusao = 0;
   let aindaPorVir = 0;
 
@@ -70,7 +71,8 @@ export function analisarAgenda(horarios: HorarioDaAgenda[], periodo: Periodo) {
     if (h.status === "concluido") {
       concluidos += 1;
       dia.concluidos += 1;
-    } else if (h.passou) semConclusao += 1;
+    } else if (h.status === "faltou") faltas += 1;
+    else if (h.passou) semConclusao += 1;
     else aindaPorVir += 1;
   }
 
@@ -85,13 +87,15 @@ export function analisarAgenda(horarios: HorarioDaAgenda[], periodo: Periodo) {
     por_situacao: {
       concluidos,
       cancelados,
+      faltas,
       passaram_sem_conclusao: semConclusao,
       ainda_por_vir: aindaPorVir,
     },
     taxa_de_cancelamento: percentual(cancelados, total),
     taxa_que_passou_sem_conclusao: percentual(semConclusao, concluidos + semConclusao),
+    taxa_de_faltas: percentual(faltas, concluidos + faltas),
     observacao_sobre_faltas:
-      "O Bossa não tem a situação \"faltou\". Horário que passou sem ser concluído nem cancelado pode ser falta ou só a agenda sem atualizar.",
+      "\"faltas\" são os horários que a dona marcou como \"faltou\". Horário que passou sem ser concluído, cancelado nem marcado como falta pode ser falta não registrada ou só a agenda sem atualizar.",
     por_dia_da_semana: ORDEM_DA_SEMANA.map((i) => ({
       dia: DIAS[i],
       vezes_no_periodo: vezes[i],

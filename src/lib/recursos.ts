@@ -26,7 +26,9 @@ export type Recurso =
   | "relatorio"
   | "equipe"
   | "custos"
-  | "assistente";
+  | "assistente"
+  | "sinal"
+  | "pacotes";
 
 const PLANO_MINIMO: Record<Recurso, FamiliaDoPlano> = {
   /** Cobrar pelo WhatsApp com o Pix pronto é de todos: é o que traz dinheiro para o estúdio. */
@@ -41,6 +43,10 @@ const PLANO_MINIMO: Record<Recurso, FamiliaDoPlano> = {
   custos: "pro",
   /** Relatório do mês, fechamento e link do contador. */
   relatorio: "pro",
+  /** Sinal no Pix para marcar pelo link: o remédio contra falta, e motivo para subir do Normal. */
+  sinal: "pro",
+  /** Pacotes de sessões (10 escovas, 5 drenagens): dinheiro adiantado e cliente presa. */
+  pacotes: "pro",
   /**
    * Lembretes de cobrança: o Bossa diz todo dia quem cobrar, com a mensagem e o
    * Pix prontos. É a cobrança no piloto: no Pro, até CLIENTES_NO_PILOTO_DO_PRO

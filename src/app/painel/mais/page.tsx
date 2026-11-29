@@ -5,6 +5,7 @@ import { sair, sairDaVisita } from "@/app/acoes/autenticacao";
 import { Cartao, TituloDaTela } from "@/componentes/ui/cartao";
 import { BotaoEnviar } from "@/componentes/ui/botao";
 import { Icone } from "@/componentes/ui/icones";
+import { InstalarNoCelular } from "./instalar";
 import { SECUNDARIOS, destinosVisiveis } from "../itens";
 
 export const metadata = { title: "Mais" };
@@ -50,6 +51,8 @@ export default async function PaginaMais() {
           </li>
         ))}
       </ul>
+
+      <InstalarNoCelular />
 
       {visitante ? (
         /* Quem olha o exemplo sem conta: o próximo passo é criar a conta. */

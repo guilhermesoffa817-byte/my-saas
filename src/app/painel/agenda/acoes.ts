@@ -15,12 +15,15 @@ import {
   remarcarHorarioNoBanco,
   type StatusDoHorario,
 } from "@/lib/agenda-operacoes";
+import { adicionarItemNaComanda, removerItemDaComanda } from "@/lib/comanda-operacoes";
+import { tirarDoPacote as tirarDoPacoteNoBanco, usarSessaoDoPacote } from "@/lib/pacote-operacoes";
 import { ROTULO_DA_AUSENCIA, ehTipoDeAusencia } from "@/lib/equipe";
 import {
   dataEHora,
   deDataPura,
   deHorarioLocal,
   hora,
+  paraCentavos,
   paraDataLocal,
   primeiroNome,
 } from "@/lib/formato";
@@ -37,6 +40,7 @@ function atualizarTelas() {
   revalidatePath("/painel/agenda");
   revalidatePath("/painel/clientes");
   revalidatePath("/painel/cobrancas");
+  revalidatePath("/painel/fidelidade");
 }
 
 export async function marcarHorario(_anterior: Resposta, dados: FormData): Promise<Resposta> {
@@ -213,4 +217,59 @@ function voltarComMesFechado(inicio: Date): never {
 /** Volta para o dia do horário com um recado: mês fechado ou horário já ocupado. */
 function voltarComAviso(inicio: Date, aviso: "mes-fechado" | "horario-ocupado"): never {
   redirect(`/painel/agenda?dia=${paraDataLocal(inicio)}&aviso=${aviso}`);
+}
+
+/** Põe um item (produto ou serviço extra) na comanda do horário. */
+export async function adicionarItem(_anterior: Resposta, dados: FormData): Promise<Resposta> {
+  const { usuario } = await exigirEscrita();
+
+  const quantidade = Number(texto(dados, "quantidade") || "1");
+  const valor = paraCentavos(texto(dados, "valor"));
+  if (valor === null) return { erro: "Informe o valor do item, como 35,00." };
+
+  const feito = await adicionarItemNaComanda(prisma, usuario.id, {
+    agendamentoId: texto(dados, "id"),
+    descricao: texto(dados, "descricao"),
+    quantidade,
+    valorUnitarioCentavos: valor,
+  });
+  if ("erro" in feito) return { erro: feito.erro };
+
+  atualizarTelas();
+  return { recado: "Item adicionado." };
+}
+
+export async function removerItem(_anterior: Resposta, dados: FormData): Promise<Resposta> {
+  const { usuario } = await exigirEscrita();
+
+  const feito = await removerItemDaComanda(prisma, usuario.id, texto(dados, "item"));
+  if ("erro" in feito) return { erro: feito.erro };
+
+  atualizarTelas();
+  return { recado: "Item tirado da comanda." };
+}
+
+/** Usa uma sessão do pacote do cliente neste horário. */
+export async function usarPacote(_anterior: Resposta, dados: FormData): Promise<Resposta> {
+  const { usuario } = await exigirEscrita();
+  if (!podeUsar(usuario, "pacotes")) return { erro: "Pacotes fazem parte do plano Pro." };
+
+  const feito = await usarSessaoDoPacote(prisma, usuario.id, {
+    agendamentoId: texto(dados, "id"),
+    pacoteDoClienteId: texto(dados, "pacote"),
+  });
+  if ("erro" in feito) return { erro: feito.erro };
+
+  atualizarTelas();
+  return { recado: "Sessão do pacote usada." };
+}
+
+export async function tirarDoPacote(_anterior: Resposta, dados: FormData): Promise<Resposta> {
+  const { usuario } = await exigirEscrita();
+
+  const feito = await tirarDoPacoteNoBanco(prisma, usuario.id, texto(dados, "id"));
+  if ("erro" in feito) return { erro: feito.erro };
+
+  atualizarTelas();
+  return { recado: "Horário fora do pacote." };
 }

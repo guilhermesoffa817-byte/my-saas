@@ -79,6 +79,8 @@ export type DadosDoExemplo = {
   lancamentos: Prisma.LancamentoCreateManyInput[];
   pagamentosDaEquipe: Prisma.PagamentoDeColaboradorCreateManyInput[];
   cobrancas: Prisma.CobrancaCreateManyInput[];
+  pacotesDeServico: Prisma.PacoteDeServicoCreateManyInput[];
+  pacotesDosClientes: Prisma.PacoteDoClienteCreateManyInput[];
   lembretes: Prisma.LembreteDeCobrancaCreateManyInput[];
   repeticoes: Prisma.RepeticaoDeVencimentoCreateManyInput[];
   vencimentos: Prisma.VencimentoCreateManyInput[];
@@ -216,6 +218,14 @@ const OBSERVACOES: Record<number, string> = {
   24: "Vem com a filha pequena às vezes.",
 };
 
+/** Índice da cliente -> daqui a quantos dias ela faz aniversário. */
+const ANIVERSARIOS_EM_DIAS: Record<number, number> = { 2: 0, 8: 1, 13: 6, 20: 19 };
+
+/** Data de nascimento (dia puro, em 1990) cujo mês e dia caem daqui a `dias` dias. */
+function aniversarioEm(hoje: string, dias: number) {
+  return deDataPura(`1990${diaMais(hoje, dias).slice(4)}`);
+}
+
 /** Quantas clientes o estúdio tem na ficha. Um salão de bairro com três pessoas atendendo. */
 const QUANTAS_CLIENTES = 110;
 
@@ -334,6 +344,8 @@ export function montarEstudioDeExemplo(agora: Date, recursos: RecursosDoExemplo)
     // Celular de Campinas (DDD 19), um diferente para cada cliente.
     telefone: `199${String(81_000_000 + ((i * 1_734_917) % 18_999_999)).padStart(8, "0")}`,
     observacoes: OBSERVACOES[i] ?? null,
+    // Alguns aniversários nos próximos dias, para a tela de Fidelidade nascer viva.
+    nascimento: ANIVERSARIOS_EM_DIAS[i] !== undefined ? aniversarioEm(hoje, ANIVERSARIOS_EM_DIAS[i]) : null,
     criadoEm: instante(perfil.desde, "10:00"),
   }));
 
@@ -490,7 +502,17 @@ export function montarEstudioDeExemplo(agora: Date, recursos: RecursosDoExemplo)
           const inicio = instante(dia, horario(comeca));
           const passado = ehPassado(inicio);
           const cancelado = passado && !ehHoje && sorteio() < 0.04;
-          const status = cancelado ? "cancelado" : passado ? "concluido" : "agendado";
+          /*
+            Algumas faltas nos últimos dias, sem sorteio novo (o resto da
+            agenda não muda): uma a cada tantas, e a cliente 5, que falta sempre.
+          */
+          const faltou =
+            passado &&
+            !cancelado &&
+            !ehHoje &&
+            ((dia >= diaMais(hoje, -30) && numero % 53 === 0) ||
+              (dia >= diaMais(hoje, -90) && escolhida.id === "exemplo-cliente-5" && numero % 2 === 0));
+          const status = cancelado ? "cancelado" : faltou ? "faltou" : passado ? "concluido" : "agendado";
 
           // Alguns horários futuros chegaram pelo link nos últimos dias.
           const peloLink = !passado && servico.agendavelOnline !== false && sorteio() < 0.18;
@@ -920,6 +942,69 @@ export function montarEstudioDeExemplo(agora: Date, recursos: RecursosDoExemplo)
       repeticaoId: "exemplo-repeticao-aluguel",
     });
   }
+
+  /* ------------------------------------------------------------ pacotes */
+
+  const pacotesDeServico: Prisma.PacoteDeServicoCreateManyInput[] = [
+    {
+      id: "exemplo-pacote-escova",
+      usuarioId: U,
+      nome: "10 escovas",
+      servicoId: "exemplo-servico-escova",
+      sessoes: 10,
+      precoCentavos: 55000,
+      validadeDias: 180,
+      criadoEm: desdeDoEstudio,
+    },
+    {
+      id: "exemplo-pacote-hidratacao",
+      usuarioId: U,
+      nome: "4 hidratações",
+      servicoId: "exemplo-servico-hidratacao",
+      sessoes: 4,
+      precoCentavos: 40000,
+      validadeDias: 120,
+      criadoEm: desdeDoEstudio,
+    },
+  ];
+  // Uma venda já paga e outra esperando o Pix, as duas como cobrança solta do tipo "pacote".
+  const vendasDePacote = [
+    { chave: "escova", cliente: 1, pacote: 0, haDias: 10, paga: true },
+    { chave: "hidratacao", cliente: 6, pacote: 1, haDias: 1, paga: false },
+  ];
+  const pacotesDosClientes: Prisma.PacoteDoClienteCreateManyInput[] = [];
+  for (const venda of vendasDePacote) {
+    const modelo = pacotesDeServico[venda.pacote];
+    const cobrancaId = `exemplo-cobranca-pacote-${venda.chave}`;
+    const dia = diaMais(hoje, -venda.haDias);
+    cobrancas.push({
+      id: cobrancaId,
+      usuarioId: U,
+      clienteId: `exemplo-cliente-${venda.cliente}`,
+      valorCentavos: modelo.precoCentavos,
+      // A que espera pagamento vence hoje: atrasada pediria o histórico de lembretes.
+      vencimento: deDataPura(venda.paga ? dia : hoje)!,
+      situacao: venda.paga ? "paga" : "aberta",
+      formaDePagamento: venda.paga ? "pix" : null,
+      pagaEm: venda.paga ? deDataPura(dia)! : null,
+      tipo: "pacote",
+      descricao: `Pacote ${modelo.nome}`,
+      criadoEm: instante(dia, "10:00"),
+    });
+    pacotesDosClientes.push({
+      id: `exemplo-pacote-do-cliente-${venda.chave}`,
+      usuarioId: U,
+      clienteId: `exemplo-cliente-${venda.cliente}`,
+      pacoteDeServicoId: modelo.id!,
+      servicoId: modelo.servicoId,
+      nome: modelo.nome,
+      sessoes: modelo.sessoes,
+      precoCentavos: modelo.precoCentavos,
+      compradoEm: deDataPura(dia)!,
+      validoAte: deDataPura(diaMais(dia, modelo.validadeDias!))!,
+      cobrancaId,
+    });
+  }
   // Os próximos doze, do mesmo jeito que a tela completaria sozinha.
   const jaGravadas = vencimentos
     .filter((item) => item.repeticaoId === "exemplo-repeticao-aluguel")
@@ -1244,6 +1329,8 @@ export function montarEstudioDeExemplo(agora: Date, recursos: RecursosDoExemplo)
     lancamentos,
     pagamentosDaEquipe,
     cobrancas,
+    pacotesDeServico,
+    pacotesDosClientes,
     lembretes,
     repeticoes,
     vencimentos,

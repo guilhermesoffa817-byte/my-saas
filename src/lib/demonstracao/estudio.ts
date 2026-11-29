@@ -155,7 +155,9 @@ export async function refazerEstudioDeExemplo(
       await tx.agendamento.createMany({ data: dados.agendamentos });
       await tx.lancamento.createMany({ data: dados.lancamentos });
       await tx.pagamentoDeColaborador.createMany({ data: dados.pagamentosDaEquipe });
+      await tx.pacoteDeServico.createMany({ data: dados.pacotesDeServico });
       await tx.cobranca.createMany({ data: dados.cobrancas });
+      await tx.pacoteDoCliente.createMany({ data: dados.pacotesDosClientes });
       await tx.lembreteDeCobranca.createMany({ data: dados.lembretes });
       await tx.repeticaoDeVencimento.createMany({ data: dados.repeticoes });
       await tx.vencimento.createMany({ data: dados.vencimentos });

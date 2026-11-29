@@ -26,6 +26,14 @@ import {
   somarDias,
 } from "@/lib/formato";
 import { linkDoWhatsApp, telefoneParaWhatsApp } from "@/lib/telefone";
+import { montarPix } from "@/lib/pix";
+import {
+  PERCENTUAIS_DE_SINAL,
+  PRAZOS_DO_SINAL,
+  liberarSinaisVencidos,
+  pedeSinal,
+  valorDoSinal,
+} from "@/lib/sinal";
 import {
   diasDaJanela,
   escolherQuemAtende,
@@ -96,6 +104,11 @@ export type AgendaPublica = {
   pessoas: Pessoa[];
   /** Mostra o passo "com quem": só com equipe, opção ligada e mais de uma pessoa. */
   escolhe: boolean;
+  /**
+   * Sinal no Pix (plano Pro, com chave Pix cadastrada). Null: sem sinal.
+   * "faltosos" pede só de quem já faltou; a página avisa só depois de confirmar.
+   */
+  sinal: { percentual: number; paraQuem: string; prazoHoras: number } | null;
 };
 
 export type SituacaoDaPagina =
@@ -130,6 +143,9 @@ export async function carregarAgendaPublica(
       diasAFrente: true,
       escolherQuemAtende: true,
       donaAtende: true,
+      sinalPercentual: true,
+      sinalParaQuem: true,
+      sinalPrazoHoras: true,
       usuario: {
         select: {
           id: true,
@@ -138,6 +154,8 @@ export async function carregarAgendaPublica(
           nomeNegocio: true,
           endereco: true,
           telefone: true,
+          pixChave: true,
+          pixCidade: true,
           assinatura: { select: { status: true, plano: true, validaAte: true } },
         },
       },
@@ -223,6 +241,17 @@ export async function carregarAgendaPublica(
       servicos,
       pessoas: quemAtende,
       escolhe: comEquipe && quemAtende.length > 1,
+      sinal:
+        config.sinalPercentual > 0 &&
+        usuario.pixChave &&
+        usuario.pixCidade &&
+        podeUsar({ assinatura: usuario.assinatura }, "sinal", agora)
+          ? {
+              percentual: config.sinalPercentual,
+              paraQuem: config.sinalParaQuem,
+              prazoHoras: config.sinalPrazoHoras,
+            }
+          : null,
     },
   };
 }
@@ -371,6 +400,13 @@ export type ResumoDoAgendamento = {
   endereco: string | null;
   whatsappDoEstudio: string | null;
   primeiroNome: string;
+  /** O sinal a pagar no Pix para garantir o horário. Null: sem sinal. */
+  sinal: {
+    valorCentavos: number;
+    codigoPix: string;
+    /** Zero: o horário não é cancelado sozinho. */
+    prazoHoras: number;
+  } | null;
 };
 
 export type RespostaDoAgendamento =
@@ -487,6 +523,8 @@ export async function agendarPeloLink(
   const gravado = await db.$transaction(
     async (tx) => {
       await travarAgendaDoEstudio(tx, agenda.usuarioId);
+      // Horário com sinal vencido volta a ficar livre antes da conta.
+      await liberarSinaisVencidos(tx, agenda.usuarioId, agora);
 
       // A conta é refeita aqui dentro, já com a trava: a lista que a página
       // mostrou pode ter ficado velha enquanto a pessoa digitava o nome.
@@ -496,7 +534,7 @@ export async function agendarPeloLink(
 
       const cliente = await clientePeloTelefone(tx, agenda.usuarioId, telefone, nome);
 
-      await tx.agendamento.create({
+      const criado = await tx.agendamento.create({
         data: {
           usuarioId: agenda.usuarioId,
           clienteId: cliente.id,
@@ -517,7 +555,14 @@ export async function agendarPeloLink(
         data: { sucesso: true },
       });
 
-      return { quem: livre.quem };
+      const sinal = await criarSinal(tx, agenda, {
+        agendamentoId: criado.id,
+        clienteId: cliente.id,
+        precoCentavos: servico.precoCentavos,
+        agora,
+      });
+
+      return { quem: livre.quem, sinal };
     },
     { maxWait: 10_000, timeout: 15_000 },
   ).catch((erro: unknown) => {
@@ -554,8 +599,58 @@ export async function agendarPeloLink(
           )
         : null,
       primeiroNome: primeiroNome(nome),
+      sinal: gravado.sinal,
     },
   };
+}
+
+/**
+ * Cria a cobrança do sinal, quando a regra da dona pede, e devolve o código
+ * Pix para a cliente pagar na hora. Sem código Pix válido não há sinal: o
+ * horário fica marcado como sempre foi, sem travar a cliente.
+ */
+async function criarSinal(
+  tx: Leitor,
+  agenda: AgendaPublica,
+  entrada: { agendamentoId: string; clienteId: string; precoCentavos: number; agora: Date },
+): Promise<ResumoDoAgendamento["sinal"]> {
+  if (!agenda.sinal) return null;
+  const valorCentavos = valorDoSinal(entrada.precoCentavos, agenda.sinal.percentual);
+  if (valorCentavos === 0) return null;
+
+  if (agenda.sinal.paraQuem === "faltosos") {
+    const faltas = await tx.agendamento.count({
+      where: { usuarioId: agenda.usuarioId, clienteId: entrada.clienteId, status: "faltou" },
+    });
+    if (!pedeSinal(agenda.sinal.paraQuem, faltas)) return null;
+  }
+
+  const estudio = await tx.usuario.findUnique({
+    where: { id: agenda.usuarioId },
+    select: { pixChave: true, pixCidade: true, nomeNegocio: true },
+  });
+  if (!estudio?.pixChave || !estudio.pixCidade) return null;
+  const pix = montarPix({
+    chave: estudio.pixChave,
+    nome: estudio.nomeNegocio,
+    cidade: estudio.pixCidade,
+    valorCentavos,
+    identificador: "SINAL",
+  });
+  if (!pix.certo) return null;
+
+  await tx.cobranca.create({
+    data: {
+      usuarioId: agenda.usuarioId,
+      clienteId: entrada.clienteId,
+      agendamentoId: entrada.agendamentoId,
+      valorCentavos,
+      vencimento: hojeNoEstudio(entrada.agora),
+      tipo: "sinal",
+      descricao: "Sinal para garantir o horário",
+    },
+  });
+  return { valorCentavos, codigoPix: pix.codigo, prazoHoras: agenda.sinal.prazoHoras };
 }
 
 /**
@@ -641,6 +736,8 @@ export type EntradaDaConfiguracao = {
   servicosIds: string[];
   escolherQuemAtende: boolean;
   donaAtende: boolean;
+  /** Sinal no Pix. Ausente: não mexe no que já está salvo. */
+  sinal?: { percentual: number; paraQuem: "todos" | "faltosos"; prazoHoras: number };
 };
 
 /** Lê o formulário da configuração. Tudo o que vem do navegador é conferido aqui. */
@@ -682,10 +779,28 @@ export function lerConfiguracao(dados: FormData): EntradaDaConfiguracao | { erro
     ...new Set(dados.getAll("servico").filter((valor): valor is string => typeof valor === "string")),
   ];
 
+  let sinal: EntradaDaConfiguracao["sinal"];
+  if (dados.has("sinalPercentual")) {
+    const percentual = Number(texto("sinalPercentual"));
+    const paraQuem = texto("sinalParaQuem");
+    const prazoHoras = Number(texto("sinalPrazoHoras"));
+    if (!(PERCENTUAIS_DE_SINAL as readonly number[]).includes(percentual)) {
+      return { erro: "Escolha o valor do sinal da lista." };
+    }
+    if (paraQuem !== "todos" && paraQuem !== "faltosos") {
+      return { erro: "Escolha de quem o sinal é pedido." };
+    }
+    if (!(PRAZOS_DO_SINAL as readonly number[]).includes(prazoHoras)) {
+      return { erro: "Escolha o prazo do sinal da lista." };
+    }
+    sinal = { percentual, paraQuem, prazoHoras };
+  }
+
   return {
     link,
     antecedenciaMin,
     diasAFrente,
+    sinal,
     faixas: faixas.faixas,
     servicosIds,
     escolherQuemAtende: dados.get("escolherQuemAtende") === "on",
@@ -720,6 +835,13 @@ export async function salvarConfiguracao(
         diasAFrente: entrada.diasAFrente,
         escolherQuemAtende: entrada.escolherQuemAtende,
         donaAtende: entrada.donaAtende,
+        ...(entrada.sinal
+          ? {
+              sinalPercentual: entrada.sinal.percentual,
+              sinalParaQuem: entrada.sinal.paraQuem,
+              sinalPrazoHoras: entrada.sinal.prazoHoras,
+            }
+          : {}),
       };
       await tx.agendaOnline.upsert({
         where: { usuarioId },

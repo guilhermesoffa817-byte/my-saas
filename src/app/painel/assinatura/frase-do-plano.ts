@@ -12,6 +12,8 @@ export const NA_FRASE_DO_PLANO: [Recurso, string][] = [
   ["custos", "custos"],
   ["relatorio", "relatório para o contador"],
   ["lembretes", "cobrança no piloto"],
+  ["sinal", "sinal no Pix"],
+  ["pacotes", "pacotes de sessões"],
   ["pilotoSemLimite", "cobrança no piloto sem limite"],
   ["equipe", "equipe"],
   ["assistente", "o assistente"],

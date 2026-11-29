@@ -33,6 +33,8 @@ export async function receberCobranca(
       situacao: true,
       valorCentavos: true,
       agendamentoId: true,
+      tipo: true,
+      descricao: true,
       cliente: { select: { nome: true } },
     },
   });
@@ -80,19 +82,33 @@ export async function receberCobranca(
       Cobrança solta, criada pela ficha do cliente, não tem atendimento por
       trás, então ela precisa virar entrada para aparecer no mês.
     */
+    /*
+      O sinal é um pedaço do preço do atendimento, pago antes. Não vira
+      lançamento (o atendimento concluído já entra inteiro no faturamento) e
+      não troca o preço. Se o cliente faltar, a falta cria a entrada do sinal
+      retido (lib/agenda-operacoes.ts).
+    */
+    if (cobranca.tipo === "sinal") return { resultado: "paga" as const };
+
     if (cobranca.agendamentoId) {
+      // O que entrou de sinal conta como parte do pagamento do atendimento.
+      const sinais = await tx.cobranca.aggregate({
+        where: { agendamentoId: cobranca.agendamentoId, usuarioId, tipo: "sinal", situacao: "paga" },
+        _sum: { valorCentavos: true },
+      });
+      const recebido = cobranca.valorCentavos + (sinais._sum.valorCentavos ?? 0);
       const atendimento = await tx.agendamento.findFirst({
         where: { id: cobranca.agendamentoId, usuarioId },
         select: { id: true, inicio: true, status: true, precoCentavos: true },
       });
-      if (atendimento && atendimento.precoCentavos !== cobranca.valorCentavos) {
+      if (atendimento && atendimento.precoCentavos !== recebido) {
         const mesCongelado =
           atendimento.status === "concluido" &&
           (await mesFechadoEntre(tx, usuarioId, [mesDoInstante(atendimento.inicio)]));
         if (!mesCongelado) {
           await tx.agendamento.updateMany({
             where: { id: atendimento.id, usuarioId },
-            data: { precoCentavos: cobranca.valorCentavos },
+            data: { precoCentavos: recebido },
           });
         }
       }
@@ -103,8 +119,10 @@ export async function receberCobranca(
       data: {
         usuarioId,
         tipo: "entrada",
-        descricao: `Cobrança de ${cobranca.cliente.nome}`,
-        categoria: "Cobrança",
+        descricao: cobranca.descricao
+          ? `${cobranca.descricao} · ${cobranca.cliente.nome}`
+          : `Cobrança de ${cobranca.cliente.nome}`,
+        categoria: cobranca.tipo === "pacote" ? "Pacote" : "Cobrança",
         valorCentavos: cobranca.valorCentavos,
         // Dia puro vira meia-noite em São Paulo; senão aparece um dia antes.
         data: instanteDoDiaPuro(entrada.pagaEm),

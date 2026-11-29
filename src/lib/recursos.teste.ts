@@ -31,7 +31,7 @@ const comPlano = (plano: string, status = "ativa", validaAte = futuro) => ({
 });
 
 const DO_NORMAL = ["cobrar", "financas"] as const;
-const DO_PRO = ["documentos", "vencimentos", "custos", "relatorio", "lembretes"] as const;
+const DO_PRO = ["documentos", "vencimentos", "custos", "relatorio", "lembretes", "sinal", "pacotes"] as const;
 const DO_VIP = ["pilotoSemLimite", "equipe", "assistente"] as const;
 
 describe("liberação por plano", () => {
