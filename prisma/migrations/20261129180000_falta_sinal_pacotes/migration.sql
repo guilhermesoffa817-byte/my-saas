@@ -108,3 +108,16 @@ ALTER TABLE "ItemDaComanda" ADD CONSTRAINT "ItemDaComanda_usuarioId_fkey" FOREIG
 -- AddForeignKey
 ALTER TABLE "ItemDaComanda" ADD CONSTRAINT "ItemDaComanda_agendamentoId_fkey" FOREIGN KEY ("agendamentoId") REFERENCES "Agendamento"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
+
+-- O sinal é uma cobrança à parte do mesmo horário: o horário pode ter, ao mesmo
+-- tempo, um sinal vivo e a cobrança do resto. Continua um de cada tipo, o que
+-- segura o toque duplo em "Cobrar" como antes.
+DROP INDEX "Cobranca_agendamento_viva";
+CREATE UNIQUE INDEX "Cobranca_agendamento_viva"
+  ON "Cobranca" ("agendamentoId", "tipo")
+  WHERE "agendamentoId" IS NOT NULL AND "situacao" <> 'cancelada';
+
+-- Segurança por linha, como nas outras tabelas (a API pública do Supabase não lê nada daqui).
+ALTER TABLE "PacoteDeServico" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "PacoteDoCliente" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "ItemDaComanda" ENABLE ROW LEVEL SECURITY;
