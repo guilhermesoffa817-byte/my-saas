@@ -34,7 +34,6 @@ import {
   limitesDoMes,
   pontosBaseParaTexto,
   resumirCombinado,
-  somarMesesACompetencia,
   sugestaoDoColaborador,
   tipoDePagamentoSugerido,
   valorDoTipoDePagamento,
@@ -53,6 +52,8 @@ import { FormularioDoColaborador, type CamposDoColaborador } from "./formulario-
 import { FormularioDeAusencia } from "./formulario-ausencia";
 import { FormularioDePagamento } from "./formulario-pagamento";
 import { Desligar, Remover } from "./acoes-da-pessoa";
+import { AbaResumo } from "./aba-resumo";
+import { SeletorDeMes } from "./seletor-de-mes";
 import { excluirAusenciaAcao, excluirPagamentoAcao } from "./acoes";
 
 export const metadata = { title: "Equipe" };
@@ -62,6 +63,7 @@ const ABAS = [
   { chave: "equipe", rotulo: "Equipe" },
   { chave: "ausencias", rotulo: "Ausências" },
   { chave: "pagamentos", rotulo: "Pagamentos" },
+  { chave: "resumo", rotulo: "Resumo" },
 ] as const;
 type Aba = (typeof ABAS)[number]["chave"];
 
@@ -163,6 +165,8 @@ export default async function PaginaEquipe({
         <AbaEquipe usuarioId={usuario.id} equipe={equipe} hoje={hoje} editar={parametros.editar} />
       ) : aba === "ausencias" ? (
         <AbaAusencias usuarioId={usuario.id} equipe={equipe} hoje={hoje} mes={mes} />
+      ) : aba === "resumo" ? (
+        <AbaResumo usuarioId={usuario.id} equipe={equipe} hoje={hoje} mes={mes} />
       ) : (
         <AbaPagamentos usuarioId={usuario.id} equipe={equipe} hoje={hoje} mes={mes} />
       )}
@@ -327,44 +331,6 @@ async function AbaEquipe({
 // ---------------------------------------------------------------------------
 // Seletor de mês, das abas Ausências e Pagamentos
 // ---------------------------------------------------------------------------
-
-function SeletorDeMes({ aba, mes, hoje }: { aba: Aba; mes: string; hoje: string }) {
-  const anterior = somarMesesACompetencia(mes, -1);
-  const seguinte = somarMesesACompetencia(mes, 1);
-  const atual = hoje.slice(0, 7);
-
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <Link
-        href={`/painel/equipe?aba=${aba}&mes=${anterior}`}
-        className="botao-suave px-4"
-        aria-label={`Ver ${competenciaPorExtenso(anterior)}`}
-      >
-        ‹
-      </Link>
-      <div className="text-center">
-        <p className="font-display text-lg font-semibold text-carvao">
-          {competenciaPorExtenso(mes)}
-        </p>
-        {mes !== atual ? (
-          <Link
-            href={`/painel/equipe?aba=${aba}&mes=${atual}`}
-            className="text-xs font-semibold text-terracota hover:underline"
-          >
-            Voltar para o mês atual
-          </Link>
-        ) : null}
-      </div>
-      <Link
-        href={`/painel/equipe?aba=${aba}&mes=${seguinte}`}
-        className="botao-suave px-4"
-        aria-label={`Ver ${competenciaPorExtenso(seguinte)}`}
-      >
-        ›
-      </Link>
-    </div>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Aba Ausências
