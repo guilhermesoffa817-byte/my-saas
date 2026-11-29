@@ -31,7 +31,8 @@ export type Recurso =
   | "custos"
   | "assistente"
   | "sinal"
-  | "pacotes";
+  | "pacotes"
+  | "gravarAtendimento";
 
 const PLANO_MINIMO: Record<Recurso, FamiliaDoPlano> = {
   /** Cobrar pelo WhatsApp com o Pix pronto é de todos: é o que traz dinheiro para o estúdio. */
@@ -50,6 +51,12 @@ const PLANO_MINIMO: Record<Recurso, FamiliaDoPlano> = {
   sinal: "pro",
   /** Pacotes de sessões (10 escovas, 5 drenagens): dinheiro adiantado e cliente presa. */
   pacotes: "pro",
+  /**
+   * Gravar o atendimento: a conversa vira texto no navegador (de graça) e a IA
+   * organiza o resumo na ficha. Cada resumo custa poucos centavos de IA, por
+   * isso começa no Pro, com franquia mensal (ATENDIMENTOS_GRAVADOS_*).
+   */
+  gravarAtendimento: "pro",
   /**
    * Lembretes de cobrança: o Bossa diz todo dia quem cobrar, com a mensagem e o
    * Pix prontos. É a cobrança no piloto: no Pro, até CLIENTES_NO_PILOTO_DO_PRO
@@ -118,11 +125,25 @@ export const LEITURAS_POR_MES = 30;
 export const CLASSIFICACOES_POR_MES = 300; // [EXEMPLO]
 export const PERGUNTAS_POR_MES = 60; // [EXEMPLO]
 
-export type RecursoDeIa = "classificacao" | "assistente" | "leitura";
+/**
+ * Resumos de atendimento gravado por mês. Cada um gasta perto de US$ 0,02 de
+ * IA numa conversa de 15 minutos. Decisão padrão de 29/11/2026: 30 no Pro e
+ * 150 no VIP (o dono pode mudar aqui).
+ */
+export const ATENDIMENTOS_GRAVADOS_DO_PRO = 30;
+export const ATENDIMENTOS_GRAVADOS_DO_VIP = 150;
+
+export type RecursoDeIa = "classificacao" | "assistente" | "leitura" | "atendimento";
 
 type ComAssinatura = { assinatura?: AssinaturaParaPlano | null };
 
 export function limiteDeIa(usuario: ComAssinatura, recurso: RecursoDeIa, agora = new Date()) {
+  if (recurso === "atendimento") {
+    if (!temPlanoAoMenos(usuario.assinatura, PLANO_MINIMO.gravarAtendimento, agora)) return 0;
+    return temPlanoAoMenos(usuario.assinatura, "vip", agora)
+      ? ATENDIMENTOS_GRAVADOS_DO_VIP
+      : ATENDIMENTOS_GRAVADOS_DO_PRO;
+  }
   const dono: Recurso =
     recurso === "classificacao" ? "custos" : recurso === "assistente" ? "assistente" : "documentos";
   if (!temPlanoAoMenos(usuario.assinatura, PLANO_MINIMO[dono], agora)) return 0;
@@ -165,7 +186,7 @@ export function linkDoPlanoQueLibera(recurso: Recurso) {
  */
 export function recursoLigado(recurso: Recurso) {
   const temIa = Boolean(process.env.ANTHROPIC_API_KEY);
-  if (recurso === "assistente") return temIa;
+  if (recurso === "assistente" || recurso === "gravarAtendimento") return temIa;
   if (recurso === "pixAutomatico" || recurso === "pixSemLimite") {
     // Cada dona conecta a própria conta; sem o aplicativo do Bossa no
     // Mercado Pago (MP_CLIENT_ID e MP_CLIENT_SECRET), não há como conectar.

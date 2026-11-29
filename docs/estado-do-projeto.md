@@ -78,6 +78,12 @@ O Bossa é um SaaS brasileiro de agenda, cobrança e finanças para estúdios (s
 - Tudo desligado até as chaves entrarem na Netlify. Passo a passo e custos: `docs/lembrete-e-pix-automatico.md`.
 - "Lembrar no WhatsApp" manual na agenda funciona já, em todos os planos.
 
+## Gravar atendimento (29/11/2026)
+- Aba `/painel/atendimentos` (recurso `gravarAtendimento`, Pro): a dona escolhe a cliente, marca a autorização (LGPD, dado de saúde) e grava. A fala vira texto pelo reconhecimento de voz do navegador (Chrome/Safari), de graça; o áudio não é guardado. A IA (Claude) organiza resumo, procedimento, produtos, preferências, cuidados, próximos passos e retorno; a dona confere e salva. Cuidados podem ir para as observações da ficha.
+- Gravações agrupadas por cliente, com busca por nome ou palavra, e "Apagar" (vale mesmo com plano vencido). Saem junto com a cliente.
+- Franquia: 30 resumos/mês no Pro, 150 no VIP (`ATENDIMENTOS_GRAVADOS_*`), ~US$ 0,02 cada. Sem `ANTHROPIC_API_KEY` a aba some.
+- Firefox não transcreve: a tela avisa e deixa escrever à mão.
+
 ## Próximos passos, em ordem
 1. Banco sem pausar: decidir o plano Pro do Supabase.
 2. Depois de publicar:

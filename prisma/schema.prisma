@@ -87,6 +87,7 @@ model Usuario {
   pacotesDeServico        PacoteDeServico[]
   pacotesDosClientes      PacoteDoCliente[]
   itensDeComanda          ItemDaComanda[]
+  atendimentosGravados    AtendimentoGravado[]
 
   @@index([indicadoPor])
 }
@@ -146,6 +147,7 @@ model Cliente {
   agendamentos Agendamento[]
   cobrancas    Cobranca[]
   pacotes      PacoteDoCliente[]
+  atendimentosGravados AtendimentoGravado[]
 
   @@index([usuarioId])
 }
@@ -217,6 +219,7 @@ model Agendamento {
   cobrancas       Cobranca[]
   itensDaComanda  ItemDaComanda[]
   lembretes       LembreteDeAgendamento[]
+  gravacoes       AtendimentoGravado[]
 
   @@index([usuarioId, inicio])
   @@index([clienteId])
@@ -890,4 +893,41 @@ model ItemDaComanda {
 
   @@index([agendamentoId])
   @@index([usuarioId])
+}
+
+/// O atendimento gravado: a conversa com a cliente virou texto no navegador
+/// (o áudio nunca sai do aparelho nem fica guardado) e a IA organizou o que
+/// importa para a ficha. Só existe com o consentimento da cliente, marcado
+/// pela dona antes de gravar (LGPD, art. 11: dado de saúde é sensível).
+/// Sai junto com a cliente e pode ser apagado a qualquer hora.
+model AtendimentoGravado {
+  id              String    @id @default(cuid())
+  usuarioId       String
+  clienteId       String
+  /// O horário da agenda, quando a gravação foi feita a partir dele.
+  agendamentoId   String?
+  /// Quando a dona marcou que a cliente autorizou a gravação.
+  consentimentoEm DateTime
+  /// O que foi dito, já em texto. É o que a busca encontra.
+  transcricao     String
+  /// O resumo organizado (pela IA ou escrito pela dona), conferido antes de salvar.
+  resumo          String
+  procedimento    String?
+  produtos        String?
+  preferencias    String?
+  /// Alergias, sensibilidades, medicamentos, gestação: dado de saúde.
+  cuidados        String?
+  proximosPassos  String?
+  /// Em quantos dias a cliente deve voltar, quando a conversa disse.
+  retornoEmDias   Int?
+  /// Se o resumo passou pela IA (false quando a dona escreveu sem IA).
+  feitoPelaIa     Boolean   @default(false)
+  criadoEm        DateTime  @default(now())
+
+  usuario     Usuario      @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  cliente     Cliente      @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  agendamento Agendamento? @relation(fields: [agendamentoId], references: [id], onDelete: SetNull)
+
+  @@index([usuarioId, criadoEm])
+  @@index([clienteId, criadoEm])
 }

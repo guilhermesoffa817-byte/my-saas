@@ -37,7 +37,7 @@ const comPlano = (plano: string, status = "ativa", validaAte = futuro) => ({
 });
 
 const DO_NORMAL = ["cobrar", "financas"] as const;
-const DO_PRO = ["documentos", "vencimentos", "custos", "relatorio", "lembretes", "sinal", "pacotes", "pixAutomatico", "lembreteDeHorario"] as const;
+const DO_PRO = ["documentos", "vencimentos", "custos", "relatorio", "lembretes", "sinal", "pacotes", "pixAutomatico", "lembreteDeHorario", "gravarAtendimento"] as const;
 const DO_VIP = ["pilotoSemLimite", "pixSemLimite", "equipe", "assistente"] as const;
 
 describe("liberação por plano", () => {
@@ -156,5 +156,18 @@ describe("limite da cobrança no piloto", () => {
     expect(limiteDoPiloto(comPlano("pro_anual"), AGORA)).toBe(30);
     expect(limiteDoPiloto(comPlano("vip_mensal"), AGORA)).toBeNull();
     expect(limiteDoPiloto(comPlano("vip_anual"), AGORA)).toBeNull();
+  });
+});
+
+describe("franquia do atendimento gravado", () => {
+  it("Pro tem 30 resumos, VIP 150 e Normal nenhum", async () => {
+    const { limiteDeIa, ATENDIMENTOS_GRAVADOS_DO_PRO, ATENDIMENTOS_GRAVADOS_DO_VIP } = await import("./recursos");
+    const agora = new Date("2026-11-29T12:00:00Z");
+    const com = (plano: string) => ({
+      assinatura: { plano, status: "ativa", validaAte: new Date("2026-12-29T12:00:00Z") },
+    });
+    expect(limiteDeIa(com("mensal"), "atendimento", agora)).toBe(0);
+    expect(limiteDeIa(com("pro_mensal"), "atendimento", agora)).toBe(ATENDIMENTOS_GRAVADOS_DO_PRO);
+    expect(limiteDeIa(com("vip_mensal"), "atendimento", agora)).toBe(ATENDIMENTOS_GRAVADOS_DO_VIP);
   });
 });

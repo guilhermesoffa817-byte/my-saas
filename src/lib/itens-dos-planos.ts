@@ -1,4 +1,6 @@
 import {
+  ATENDIMENTOS_GRAVADOS_DO_PRO,
+  ATENDIMENTOS_GRAVADOS_DO_VIP,
   CLIENTES_NO_PIX_AUTOMATICO_DO_PRO,
   CLIENTES_NO_PILOTO_DO_PRO,
   LEITURAS_POR_MES,
@@ -67,6 +69,10 @@ export const ITENS_DO_PRO: ItemDoPlano[] = [
   {
     texto: `Foto do contrato, do recibo ou da conta lida pela IA, até ${LEITURAS_POR_MES} por mês, e você confere antes de salvar`,
     recursos: ["documentos"],
+  },
+  {
+    texto: `Gravar o atendimento: a conversa vira texto e a IA anota na ficha o procedimento, os produtos, as alergias e quando a cliente volta, até ${ATENDIMENTOS_GRAVADOS_DO_PRO} por mês (${ATENDIMENTOS_GRAVADOS_DO_VIP} no VIP)`,
+    recursos: ["gravarAtendimento"],
   },
   {
     texto: "Contas a pagar e prazos de contrato, avisados antes de vencer",

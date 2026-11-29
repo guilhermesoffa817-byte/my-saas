@@ -51,6 +51,13 @@ export const PRINCIPAIS: Destino[] = [
 /** O resto, que vive na tela "Mais". */
 export const SECUNDARIOS: Destino[] = [
   {
+    href: "/painel/atendimentos",
+    rotulo: "Gravar atendimento",
+    explicacao: "Grave a conversa e a IA anota na ficha. Procure as gravações de cada cliente.",
+    icone: "microfone",
+    recurso: "gravarAtendimento",
+  },
+  {
     href: "/painel/servicos",
     rotulo: "Serviços",
     explicacao: "O que você oferece, com preço e duração.",

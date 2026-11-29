@@ -35,15 +35,16 @@ export const metadata: Metadata = {
 
 const MEGABYTES = Math.round(TAMANHO_MAXIMO_BYTES / (1024 * 1024));
 
-const POR_EXTENSO = ["Nenhuma", "Uma", "Duas", "Três"];
+const POR_EXTENSO = ["Nenhuma", "Uma", "Duas", "Três", "Quatro"];
 
 export default function PaginaPrivacidade() {
   const leitura = recursoLigado("documentos");
   const assistente = recursoLigado("assistente");
   // A classificação de custos usa a mesma chave da IA que o assistente.
   const classificacao = assistente;
-  const comIa = leitura || assistente || classificacao;
-  const funcoesDeIa = [leitura, classificacao, assistente].filter(Boolean).length;
+  const gravacao = recursoLigado("gravarAtendimento");
+  const comIa = leitura || assistente || classificacao || gravacao;
+  const funcoesDeIa = [leitura, classificacao, assistente, gravacao].filter(Boolean).length;
 
   // Ferramentas de medição ligadas na Netlify (src/lib/medicao.ts).
   const medicao = idsDeMedicao();
@@ -227,6 +228,18 @@ export default function PaginaPrivacidade() {
                 <strong>Leitura de documentos:</strong> quando você manda ler, o arquivo inteiro vai
                 para a IA, porque é preciso ler o papel para achar datas e valores. Envie só o que
                 precisa ser lido e evite documentos com dados de saúde.
+              </li>
+            ) : null}
+            {gravacao ? (
+              <li>
+                <strong>Gravação do atendimento:</strong> só com a autorização da cliente, marcada
+                pelo estúdio antes de gravar. A fala vira texto pelo reconhecimento de voz do próprio
+                navegador (Google no Chrome, Apple no Safari); o áudio não é guardado pelo{" "}
+                {NOME_DO_PRODUTO}. Para o resumo, o texto vai para a IA sem o nome da cliente e sem
+                CPF, telefone e e-mail. Podem aparecer dados de saúde (alergias, remédios), que são
+                sensíveis: o estúdio confere antes de salvar e pode apagar cada gravação a qualquer
+                hora, e tudo sai junto quando a cliente é apagada.
+                {/* REVISAR COM ADVOGADO: base legal do art. 11 (consentimento específico) e termo de consentimento por escrito. */}
               </li>
             ) : null}
             {classificacao ? (
