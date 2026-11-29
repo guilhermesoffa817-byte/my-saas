@@ -43,6 +43,7 @@ export const metadata: Metadata = {
 const NO_CONTRATO: Record<Recurso, string> = {
   cobrar: "cobranças pelo WhatsApp com código Pix",
   lembretes: "lembretes de cobrança",
+  pilotoSemLimite: "lembretes de cobrança sem limite mensal de clientes",
   vencimentos: "contas a pagar",
   documentos: "leitura de documentos por IA",
   financas: "finanças (entradas, saídas, resumo do mês e imposto estimado)",

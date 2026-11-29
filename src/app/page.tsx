@@ -269,8 +269,8 @@ function perguntasParaOGoogle() {
 
 const RESUMO_DO_PLANO: Record<FamiliaDoPlano, string> = {
   normal: "Para organizar a agenda, cobrar e ver o dinheiro do mês.",
-  pro: "Para quem também cuida de contratos, recibos, contas e do contador.",
-  vip: "Para não esquecer de cobrar ninguém e trabalhar com equipe.",
+  pro: "Para quem também cuida de contratos, recibos, contas e quer a lista de quem cobrar todo dia.",
+  vip: "Para quem cobra muita gente e trabalha com equipe: a lista de quem cobrar não tem limite.",
 };
 
 /** Os preços e a economia do anual saem de lib/assinatura.ts; os itens, de itens-dos-planos.ts. */
