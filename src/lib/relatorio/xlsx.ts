@@ -9,7 +9,7 @@ import {
   type LinhaDaPlanilha,
 } from "./planilha";
 
-const AZUL = "FF1D4ED8";
+const AZUL = "FF2350A8";
 const BRANCO = "FFFFFFFF";
 const MOEDA = '"R$" #,##0.00;-"R$" #,##0.00';
 
