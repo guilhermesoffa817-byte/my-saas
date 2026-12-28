@@ -3,21 +3,22 @@
 /*
   Os nomes das cores continuam os mesmos de antes (terracota, creme, areia...)
   para que nenhuma tela precise ser reescrita. O que mudou foram os valores:
-  agora a paleta é verde sobre creme quente no claro e sobre marrom escuro no escuro.
+  agora a paleta é azul royal (a cor da logo) sobre creme quente no claro e
+  sobre marrom escuro no escuro.
 */
 @theme {
   --color-creme: #f7f3ec;
   --color-superficie: #fffdf9;
   --color-areia: #efe7da;
   --color-areia-escura: #ddd0bd;
-  --color-terracota: #1f5c45;
-  --color-terracota-escura: #174634;
+  --color-terracota: #2350a8;
+  --color-terracota-escura: #1b3f86;
   --color-acento-texto: #ffffff;
   --color-rose: #f3e3d6;
   --color-oliva: #9a5b2e;
   --color-carvao: #1f1a16;
   --color-carvao-suave: #5c5249;
-  --color-inverso: #1f2a24;
+  --color-inverso: #17223b;
   --color-inverso-texto: #f7f3ec;
 
   --font-display: var(--fonte-display), ui-sans-serif, system-ui, sans-serif;
@@ -38,9 +39,9 @@
     --color-superficie: #1e1a16;
     --color-areia: #29231d;
     --color-areia-escura: #3d342b;
-    --color-terracota: #6fc3a0;
-    --color-terracota-escura: #58ab88;
-    --color-acento-texto: #10241b;
+    --color-terracota: #8db0f5;
+    --color-terracota-escura: #7299e8;
+    --color-acento-texto: #0c1a36;
     --color-rose: #2e231b;
     --color-oliva: #d99a63;
     --color-carvao: #f2ece3;
@@ -57,9 +58,9 @@
   --color-superficie: #1e1a16;
   --color-areia: #29231d;
   --color-areia-escura: #3d342b;
-  --color-terracota: #6fc3a0;
-  --color-terracota-escura: #58ab88;
-  --color-acento-texto: #10241b;
+  --color-terracota: #8db0f5;
+  --color-terracota-escura: #7299e8;
+  --color-acento-texto: #0c1a36;
   --color-rose: #2e231b;
   --color-oliva: #d99a63;
   --color-carvao: #f2ece3;
@@ -230,8 +231,8 @@ body {
     --color-superficie: #ffffff;
     --color-areia: #efe7da;
     --color-areia-escura: #ddd0bd;
-    --color-terracota: #1f5c45;
-    --color-terracota-escura: #174634;
+    --color-terracota: #2350a8;
+    --color-terracota-escura: #1b3f86;
     --color-acento-texto: #ffffff;
     --color-oliva: #9a5b2e;
     --color-carvao: #1f1a16;

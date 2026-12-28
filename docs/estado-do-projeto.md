@@ -6,7 +6,7 @@ Atualizado em 11/11/2026. Quem retomar o trabalho deve começar por aqui.
 O Bossa é um SaaS brasileiro de agenda, cobrança e finanças para estúdios (salão, unhas, estética, barbearia, sobrancelha...).
 - Stack: Next.js 16 (App Router), Prisma 6 e Postgres no Supabase.
 - Login próprio por cookie (`sessao_estudio`, jose). Cada conta é um estúdio, separado por `usuarioId`.
-- Tailwind v4 com tokens em `src/app/globals.css` (verde `#1f5c45` no token `terracota`, sobre creme `#f7f3ec`; fontes Fraunces nos títulos e Instrument Sans no texto).
+- Tailwind v4 com tokens em `src/app/globals.css` (azul royal `#2350a8`, a cor da logo, no token `terracota`, sobre creme `#f7f3ec`; fontes Fraunces nos títulos e Instrument Sans no texto).
 
 **Planos** (`src/lib/assinatura.ts`; desde 04/11/2026 são três, e os preços podem ser trocados pelas variáveis `PLANO_*_CENTAVOS` na Netlify; as variáveis antigas `ASSINATURA_*` não valem mais):
 
