@@ -14,7 +14,7 @@ export const ENDERECO_DO_SITE = (
 export const NOME_DO_PRODUTO = "Bossa";
 
 /** O que vai depois do nome no título da aba e no resultado da busca. */
-export const TITULO_PADRAO = `${NOME_DO_PRODUTO} · sistema de agendamento para estúdios`;
+export const TITULO_PADRAO = `${NOME_DO_PRODUTO} · sua agenda e seu dinheiro no mesmo lugar`;
 
 /** A frase que acompanha o nome em todo lugar. */
 export const FRASE_DA_MARCA =

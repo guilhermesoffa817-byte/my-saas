@@ -351,13 +351,13 @@ export default function PaginaInicial() {
         <section className="mx-auto grid max-w-5xl items-center gap-12 px-4 pt-8 pb-20 sm:px-5 md:grid-cols-[1.15fr_1fr] md:pt-16 md:pb-28">
           <div className="animar-entrada">
             <p className="text-sm font-semibold text-terracota">
-              Para quem atende com hora marcada: salão, barbearia, unhas, estética e tatuagem
+              Para qualquer pessoa ou empresa que atende com hora marcada
             </p>
             <h1 className="mt-3 font-display text-[2.15rem] leading-[1.1] font-semibold text-balance text-carvao sm:text-5xl">
-              Pare de marcar horário no WhatsApp com a mão ocupada na cliente.
+              Sua agenda e seu dinheiro organizados no mesmo lugar.
             </h1>
             <p className="mt-5 max-w-lg text-lg leading-relaxed text-carvao-suave">
-              A cliente marca sozinha pelo seu link, a agenda não deixa dois horários baterem e a
+              O cliente marca sozinho pelo seu link, a agenda não deixa dois horários baterem e a
               cobrança sai pronta com o Pix. Você para de responder “tem horário amanhã?” às 23h e
               para de esquecer quem ficou devendo.
             </p>
