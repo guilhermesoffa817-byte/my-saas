@@ -84,6 +84,10 @@ O Bossa é um SaaS brasileiro de agenda, cobrança e finanças para estúdios (s
 - Franquia: 30 resumos/mês no Pro, 150 no VIP (`ATENDIMENTOS_GRAVADOS_*`), ~US$ 0,02 cada. Sem `ANTHROPIC_API_KEY` a aba some.
 - Firefox não transcreve: a tela avisa e deixa escrever à mão.
 
+## Dezembro
+- 28/12/2026: azul royal (PR #20) e frase nova da página inicial (PR #21), "Sua agenda e seu dinheiro organizados no mesmo lugar.". O texto fala com qualquer pessoa ou empresa que atende com hora marcada, não só com estúdios (decisão do dono).
+- A publicação do PR #21 falhou porque a fonte do Google não carregou no build ("next/font/google queries have exactly one entry"). É passageiro: publicar de novo resolve.
+
 ## Próximos passos, em ordem
 1. Banco sem pausar: decidir o plano Pro do Supabase.
 2. Depois de publicar:
